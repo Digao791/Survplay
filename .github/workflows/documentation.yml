@@ -1,0 +1,27 @@
+name: Documentation Agent Workflow
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Mode of operation'
+        type: choice
+        default: incremental
+        options:
+          - incremental
+          - full
+          - audit
+  
+  schedule:
+    - cron: '0 0 * * 0' # Runs every Sunday at midnight
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  documentation:
+    uses: Digao791/AI-Agents/.github/workflows/documentation.yml@main
+    with:
+      mode: ${{ github.event.inputs.mode || 'incremental' }}
+    secrets:
+      COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_GITHUB_TOKEN }}
