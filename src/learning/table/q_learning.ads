@@ -14,6 +14,10 @@ package Q_Learning is
       (Table   : in out Q_Table;
        Turn    : Experience.Transition);
 
+   function Get_Value (Table  : Q_Table;
+                       State  : Experience.Observation;
+                       Choice : Action) return Float;
+
    private
       type Action_Values is array (Action) of Float;
       package State_Values is new Ada.Containers.Ordered_Maps

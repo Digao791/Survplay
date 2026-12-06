@@ -3,7 +3,7 @@ with Grid;
 with Survival;
 
 package body Q_Learning is
-   Hunger_Level_Count : constant Positive := 5;
+   Hunger_Level_Count : constant Positive := 10;
    Learning_Rate      : constant Float := 0.1;
    Discount           : constant Float := 0.99;
 
@@ -18,8 +18,9 @@ package body Q_Learning is
         State.Hunger * Hunger_Level_Count / Survival.Fatal_Hunger;
       Key : Natural := State.Day - 1;
    begin
+      Key := Key * Survival.Ticks_Per_Day + State.Tick;
       Key := Key * Hunger_Level_Count + Hunger_Band;
-      Key := Key * (Survival.Initial_Food + 1) + State.Food;
+      Key := Key * (Survival.Food_Capacity + 1) + State.Food;
       Key := Key * Row_Count + (State.Location.Row - Grid.Row_Index'First);
       Key := Key * Column_Count
         + (State.Location.Column - Grid.Column_Index'First);
@@ -41,6 +42,16 @@ package body Q_Learning is
 
       return (others => 0.0);
    end Values_At;
+
+   function Get_Value 
+      (Table  : Q_Table;
+         State  : Experience.Observation;
+         Choice : Survival.Action) return Float
+      is
+         Values : constant Action_Values := Values_At (Table, State_Key (State));
+      begin
+         return Values (Choice);
+      end Get_Value;
 
    -- Finds the Best action in returned array from function Values_At
    -- It will run from values in the action array [a1 a2 a3 a4 a5 ...]
@@ -71,7 +82,7 @@ package body Q_Learning is
    is
       Key    : constant Natural := State_Key (Turn.Before); -- Get Current State Key
       Values : Action_Values := Values_At (Table, Key); -- Get array of actions values for key
-      Target : Float := Float (Turn.Reward); -- Get Reward of Action (eg. Alive + 1, Dead -100, Win + 100)
+      Target : Float := Float (Turn.Reward); -- Get Reward of Action (eg. Day Completed + 1, Dead -100, Win + 100)
    begin
       if Turn.Outcome in Survival.Running then
          declare
