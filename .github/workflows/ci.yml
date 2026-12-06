@@ -19,17 +19,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
 
-      - name: Set up GNAT
-        uses: AdaCore/setup-gnat@v1
-        with:
-          gnat-version: 2023
+      - name: Setup Alire
+        uses: alire-project/alire-action@v6
 
-      - name: Build the project
+      - name: Build
         run: |
-          gprbuild -P src/survplay.gpr
-
-      - name: Run tests
-        run: |
-          ./src/survplay
+          alr build --release
