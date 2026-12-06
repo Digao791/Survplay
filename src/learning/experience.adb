@@ -6,7 +6,9 @@ package body Experience is
    (
       Day   =>    Day (Game),
       Hunger   => Hunger (Game), 
-      Food => Food (Game) 
+      Food => Food (Game) , 
+      Location => Player_Position (Game),
+      Food_Available => Has_Map_Food (Game)
    );
 
    procedure Apply 

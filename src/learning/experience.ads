@@ -1,3 +1,4 @@
+with Grid;
 with Survival; use Survival;
 
 package Experience is
@@ -7,6 +8,8 @@ package Experience is
       Day    : Positive;
       Hunger : Natural;
       Food   : Natural;
+      Location : Grid.Position;
+      Food_Available : Boolean;
    end record;
    -- Transition carries the information before and after choise
    type Transition is record
