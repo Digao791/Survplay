@@ -3,6 +3,7 @@ with Ada.Command_Line;
 with Player;
 with Survival;
 with Experiments;
+with Grid;
 
 procedure Survplay is
    use type Survival.Run_Status;
@@ -23,7 +24,15 @@ procedure Survplay is
             & " | " & Survival.Run_Status'Image (Survival.Status (Game)));
 
          exit when Survival.Status (Game) /= Survival.Running;
-
+         declare
+            Location : constant Grid.Position := Survival.Player_Position (Game);
+         begin
+            Put_Line
+            ("Position:"
+               & Grid.Row_Index'Image (Location.Row)
+               & ","
+               & Grid.Column_Index'Image (Location.Column));
+         end;
          if Manual_Mode then
             Survival.Step (Game, Player.Read_Action);
          else
@@ -70,7 +79,7 @@ procedure Survplay is
          Put_Line ("Ending day:" & Positive'Image (Summary.Evaluation.End_Day));
          Put_Line ("Reward:" & Integer'Image (Summary.Evaluation.Reward));
       end if;
-      
+
    end Print_Experiment;
 
 begin
