@@ -27,13 +27,19 @@ package body Experiments is
             Turn     :  Experience.Transition;
          begin
             Experience.Apply  (Game, Choice, Turn);
-            Ada.Text_IO.Put_Line
-            ("Day" & Positive'Image (Turn.Before.Day)
-               & " | " & Survival.Action'Image (Turn.Choice)
-               & " | Hunger" & Natural'Image (Turn.Before.Hunger)
-               & " ->" & Natural'Image (Turn.After.Hunger)
-               & " | Food" & Natural'Image (Turn.Before.Food)
-               & " ->" & Natural'Image (Turn.After.Food));
+            if Turn.Before.Hunger >= 90 and then Turn.Before.Food > 0
+               and then Turn.Before.Tick = Survival.Day_Tick'Last
+            then
+               Ada.Text_IO.Put_Line
+               ("Day" & Positive'Image (Turn.Before.Day)
+                  & " | Tick" & Survival.Day_Tick'Image (Turn.Before.Tick)
+                  & " | Chosen: " & Survival.Action'Image (Turn.Choice)
+                  & " | Q(Eat):" & Float'Image
+                  (Q_Learning.Get_Value (Table, Turn.Before, Survival.Eat))
+                  & " | Q(Wait):" & Float'Image
+                  (Q_Learning.Get_Value (Table, Turn.Before, Survival.Wait)));
+            end if;
+               
             Reward := Reward + Turn.Reward;
          end;
       end loop;
