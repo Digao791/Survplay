@@ -1,42 +1,80 @@
+with Experience;
+with Grid;
+with Survival;
+
 package body Q_Learning is
-   Learning_Rate : constant Float := 0.1;
-   Discount      : constant Float := 0.99;
+   Hunger_Level_Count : constant Positive := 5;
+   Learning_Rate      : constant Float := 0.1;
+   Discount           : constant Float := 0.99;
 
-   function Hunger_Band (Hunger : Natural) return Hunger_Index is
-      (Hunger * Hunger_Level_Count / Survival.Fatal_Hunger);
-
-   function Best_Action 
-      (Table   : Q_Table;
-       State   : Experience.Observation) return Action
-   is
-      Best  : Action := Action'First;
+   function State_Key (State : Experience.Observation) return Natural is
+      Row_Count : constant Positive :=
+        Grid.Row_Index'Last - Grid.Row_Index'First + 1;
+      Column_Count : constant Positive :=
+        Grid.Column_Index'Last - Grid.Column_Index'First + 1;
+      Hunger_Band : constant Natural :=
+        State.Hunger * Hunger_Level_Count / Survival.Fatal_Hunger;
+      Key : Natural := State.Day - 1;
    begin
-      for Choice in Action loop
-         if (Table.Scores(State.Day, Hunger_Band(State.Hunger), State.Food, Choice)
-               > Table.Scores(State.Day, Hunger_Band(State.Hunger), State.Food, Best)) then
-               Best := Choice;
+      Key := Key * Hunger_Level_Count + Hunger_Band;
+      Key := Key * (Survival.Initial_Food + 1) + State.Food;
+      Key := Key * Row_Count + (State.Location.Row - Grid.Row_Index'First);
+      Key := Key * Column_Count
+        + (State.Location.Column - Grid.Column_Index'First);
+
+      return Key * 2 + Boolean'Pos (State.Food_Available);
+   end State_Key;
+
+   function Values_At
+     (Table : Q_Table; Key : Natural) return Action_Values
+   is
+      Cursor : constant State_Values.Cursor := Table.Scores.Find (Key);
+   begin
+      if State_Values.Has_Element (Cursor) then
+         return State_Values.Element (Cursor);
+      end if;
+
+      return (others => 0.0);
+   end Values_At;
+
+   function Best (Values : Action_Values) return Survival.Action is
+      Choice : Survival.Action := Survival.Action'First;
+   begin
+      for Candidate in Survival.Action loop
+         if Values (Candidate) > Values (Choice) then
+            Choice := Candidate;
          end if;
       end loop;
-      return Best;
-   end Best_Action;
 
-   procedure Update 
-      (Table   : in out Q_Table;
-       Turn    : Experience.Transition) 
+      return Choice;
+   end Best;
+
+   function Best_Action
+     (Table : Q_Table;
+      State : Experience.Observation) return Survival.Action
    is
-      Current_Value : Float renames Table.Scores
-         (Turn.Before.Day, Hunger_Band (Turn.Before.Hunger), Turn.Before.Food, Turn.Choice);
+     (Best (Values_At (Table, State_Key (State))));
+
+   procedure Update
+     (Table : in out Q_Table;
+      Turn  : Experience.Transition)
+   is
+      Key    : constant Natural := State_Key (Turn.Before);
+      Values : Action_Values := Values_At (Table, Key);
       Target : Float := Float (Turn.Reward);
    begin
-      if Turn.Outcome in Survival.Running then 
+      if Turn.Outcome in Survival.Running then
          declare
-            Next_Action : constant Survival.Action :=
-               Best_Action (Table, Turn.After);
+            Next_Values : constant Action_Values :=
+              Values_At (Table, State_Key (Turn.After));
          begin
-            Target := Target + Discount * Table.Scores
-               (Turn.After.Day, Hunger_Band(Turn.After.Hunger), Turn.After.Food, Next_Action);
+            Target := Target + Discount * Next_Values (Best (Next_Values));
          end;
       end if;
-      Current_Value := Current_Value + Learning_Rate * (Target - Current_Value);
+
+      Values (Turn.Choice) := Values (Turn.Choice)
+        + Learning_Rate * (Target - Values (Turn.Choice));
+
+      Table.Scores.Include (Key, Values);
    end Update;
-end Q_Learning;   
+end Q_Learning;
