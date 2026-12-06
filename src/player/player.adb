@@ -1,3 +1,4 @@
+with Grid;
 with Survival; use Survival;
 with Ada.Text_IO; use Ada.Text_IO;
 
@@ -20,6 +21,7 @@ package body Player is
    begin
       loop
       Put_Line ("[w] Wait | [e] Eat > ");
+      Put_Line ("[a] East | [s] South | [d] North | [f] West ");
       Flush;
 
       declare
@@ -29,6 +31,14 @@ package body Player is
             return Wait;
          elsif Input = "e" then
             return Eat;
+         elsif Input = "a" then
+            return Move_East;
+         elsif Input = "s" then
+            return Move_South;
+         elsif Input = "d" then
+            return Move_North;
+         elsif Input = "f" then
+            return Move_West;
          end if;
       end;
       end loop;
