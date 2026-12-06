@@ -13,9 +13,10 @@ package Q_Learning is
        Turn    : Experience.Transition);
 
    private
+   Hunger_Level_Count : constant Positive := 5;
 
    subtype Day_Index is Positive range 1 .. Survival_Goal;
-   subtype Hunger_Index is Natural range 0 .. Fatal_Hunger - 1;
+   subtype Hunger_Index is Natural range 0 .. Hunger_Level_Count - 1;
    subtype Food_Index is Natural range 0 .. Initial_Food;
 
    type Values is 

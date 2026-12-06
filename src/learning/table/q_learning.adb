@@ -2,6 +2,9 @@ package body Q_Learning is
    Learning_Rate : constant Float := 0.1;
    Discount      : constant Float := 0.99;
 
+   function Hunger_Band (Hunger : Natural) return Hunger_Index is
+      (Hunger * Hunger_Level_Count / Survival.Fatal_Hunger);
+
    function Best_Action 
       (Table   : Q_Table;
        State   : Experience.Observation) return Action
@@ -9,8 +12,8 @@ package body Q_Learning is
       Best  : Action := Action'First;
    begin
       for Choice in Action loop
-         if (Table.Scores(State.Day, State.Hunger, State.Food, Choice)
-               > Table.Scores(State.Day, State.Hunger, State.Food, Best)) then
+         if (Table.Scores(State.Day, Hunger_Band(State.Hunger), State.Food, Choice)
+               > Table.Scores(State.Day, Hunger_Band(State.Hunger), State.Food, Best)) then
                Best := Choice;
          end if;
       end loop;
@@ -22,7 +25,7 @@ package body Q_Learning is
        Turn    : Experience.Transition) 
    is
       Current_Value : Float renames Table.Scores
-         (Turn.Before.Day, Turn.Before.Hunger, Turn.Before.Food, Turn.Choice);
+         (Turn.Before.Day, Hunger_Band (Turn.Before.Hunger), Turn.Before.Food, Turn.Choice);
       Target : Float := Float (Turn.Reward);
    begin
       if Turn.Outcome in Survival.Running then 
@@ -31,7 +34,7 @@ package body Q_Learning is
                Best_Action (Table, Turn.After);
          begin
             Target := Target + Discount * Table.Scores
-               (Turn.After.Day, Turn.After.Hunger, Turn.After.Food, Next_Action);
+               (Turn.After.Day, Hunger_Band(Turn.After.Hunger), Turn.After.Food, Next_Action);
          end;
       end if;
       Current_Value := Current_Value + Learning_Rate * (Target - Current_Value);
