@@ -34,9 +34,23 @@ procedure Survplay is
 
    procedure Print_Experiment (Experiment : Experiments.Experiment_Mode) is
       Episodes : constant Positive := 1_000;
+
+      procedure Show_Progress
+      (Completed : Positive; Snapshot : Experiments.Results)
+      is
+         Win_Rate : constant Float :=
+         100.0 * Float (Snapshot.Wins) / Float (Completed);
+      begin
+         Put_Line
+         ("Episode" & Positive'Image (Completed)
+            & " | Wins" & Natural'Image (Snapshot.Wins)
+            & " | Win rate" & Float'Image (Win_Rate) & "%");
+      end Show_Progress;
+
       Summary  : constant Experiments.Results :=
          Experiments.Evaluate_Random 
-            (Episodes => Episodes, Seed => 42, Mode => Experiment);
+            (Episodes => Episodes, Seed => 42,
+             Mode => Experiment, On_Progress => Show_Progress'Access);
 
       Mean_End_Day   : constant Float := 
          Float (Summary.Total_End_Day) / Float (Episodes);
@@ -47,6 +61,16 @@ procedure Survplay is
       Put_Line ("Wins:" & Natural'Image (Summary.Wins));
       Put_Line ("Mean ending day:" & Float'Image (Mean_End_Day));
       Put_Line ("Mean episode reward:" & Float'Image (Mean_Reward));
+
+      if Experiment in Experiments.Training then
+         New_Line;
+         Put_Line ("Greedy evaluation");
+         Put_Line
+         ("Outcome: " & Survival.Run_Status'Image (Summary.Evaluation.Outcome));
+         Put_Line ("Ending day:" & Positive'Image (Summary.Evaluation.End_Day));
+         Put_Line ("Reward:" & Integer'Image (Summary.Evaluation.Reward));
+      end if;
+      
    end Print_Experiment;
 
 begin
