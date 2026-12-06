@@ -3,6 +3,12 @@ package Survival is
    type Game_State is private;
    type Action is (Wait, Eat);
 
+   Hunger_Per_Day : constant Natural := 10;
+   Hunger_Relief : constant Natural := 30;
+   Fatal_Hunger : constant Natural := 100;
+   Survival_Goal : constant Positive := 100;
+   Initial_Food   : constant Positive := 40;
+
    procedure Step(State : in out Game_State; Choice : Action);
    function Day (State : Game_State) return Positive;
    function Hunger (State : Game_State) return Natural;

@@ -1,8 +1,4 @@
 package body Survival is
-   Hunger_Per_Day : constant Natural := 10;
-   Hunger_Relief : constant Natural := 30;
-   Fatal_Hunger : constant Natural := 100;
-   Survival_Goal : constant Positive := 30;
 
    procedure Step (State : in out Game_State; Choice : Action) is
    begin
