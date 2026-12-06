@@ -16,6 +16,8 @@ package Experience is
       After    : Observation;
       Outcome  : Run_Status;
    end record;
+
+   function Observe (Game : Game_State) return Observation;
    -- apply the choice in current game state and writes the new Result (Transition)
    procedure Apply 
       (Game : in out Game_State;
