@@ -1,3 +1,4 @@
+with Survival;
 package body Survival is
 
    use type Grid.Position;
@@ -10,6 +11,7 @@ package body Survival is
    function Has_Map_Food (State : Game_State) return Boolean is (State.Food_Available);
    function Player_Position (State : Game_State) return Grid.Position is
       (State.Location);
+   function Tick (State : Game_State) return Day_Tick is (State.Current_Tick);
    
    function Tile_At (State : Game_State; Position : Grid.Position) return Grid.Tile 
    is
@@ -33,9 +35,10 @@ package body Survival is
 
       State.Location := Destination;
 
-      if Tile_At (State, Destination) = Grid.Food and then State.Food_Stock < Initial_Food
+      if Tile_At (State, Destination) = Grid.Food and then
+          State.Food_Stock <= Food_Capacity - Rations_Per_Pickup
       then
-         State.Food_Stock := State.Food_Stock + 1;
+         State.Food_Stock := State.Food_Stock + Rations_Per_Pickup;
          State.Food_Available := False;
       end if;
    end Move_Player;
@@ -64,6 +67,10 @@ package body Survival is
          when Move_East  => Move_Player (State, Grid.East);
       end case;
 
+      if State.Current_Tick < Day_Tick'Last then
+         State.Current_Tick := State.Current_Tick + 1;
+         return;
+      end if;
       State.Hunger_Level := State.Hunger_Level + Hunger_Per_Day;
 
       if State.Hunger_Level >= Fatal_Hunger then
@@ -72,7 +79,9 @@ package body Survival is
          State.Current_Status := Goal_Reached;
       else
          State.Current_Day := State.Current_Day + 1;
+         State.Current_Tick := Day_Tick'First;
       end if;
+
    end Step;
    
 end Survival;
