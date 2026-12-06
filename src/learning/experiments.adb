@@ -13,8 +13,30 @@ package body Experiments is
 
    Exploration_Rate : constant Float := 0.2;
 
+   function Evaluate_Greedy
+      (Table   :  Q_Learning.Q_Table) return Evaluation_Result
+   is
+      Game  :  Game_State;
+      Reward   :  Integer  := 0;
+   begin
+      while Status (Game) = Running loop
+         declare  
+            Choice   : constant Action := 
+               Q_Learning.Best_Action(Table, Experience.Observe (Game));
+            Turn     :  Experience.Transition;
+         begin
+            Experience.Apply  (Game, Choice, Turn);
+            Reward := Reward + Turn.Reward;
+         end;
+      end loop;
+
+      return (Outcome => Status (Game), End_Day => Day (Game), Reward => Reward);
+   end Evaluate_Greedy;
+
    function Evaluate_Random 
-      (Episodes : Positive; Seed : Integer; Mode : Experiment_Mode) return Results 
+      (Episodes : Positive; Seed : Integer; Mode : Experiment_Mode;
+         On_Progress : access procedure 
+            (Completed : Positive; Snapshot : Results) := null) return Results 
    is
       Generator : Random_Actions.Generator;
       Summary   : Results;
@@ -48,8 +70,14 @@ package body Experiments is
 
                   Summary.Total_Reward := 
                      Summary.Total_Reward + Long_Long_Integer (Turn.Reward);
+
                end;
             end loop;
+
+            if On_Progress /= null and then (Episode mod 100 = 0)
+            then
+               On_Progress.all (Episode, Summary);
+            end if;
 
             Summary.Total_End_Day := Summary.Total_End_Day + Day (Game);
             if Status (Game) = Goal_Reached then
@@ -57,6 +85,11 @@ package body Experiments is
             end if;
          end;
       end loop;
+
+      if Mode = Training then
+         Summary.Evaluation := Evaluate_Greedy (Table);
+      end if;
+
       return Summary;
    end Evaluate_Random;
 
