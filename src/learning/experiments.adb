@@ -1,5 +1,6 @@
 with Ada.Numerics;
 with Ada.Numerics.Discrete_Random;
+with Ada.Text_IO;
 with Survival; use Survival;
 with Experience;
 with Ada.Numerics.Float_Random;
@@ -26,6 +27,13 @@ package body Experiments is
             Turn     :  Experience.Transition;
          begin
             Experience.Apply  (Game, Choice, Turn);
+            Ada.Text_IO.Put_Line
+            ("Day" & Positive'Image (Turn.Before.Day)
+               & " | " & Survival.Action'Image (Turn.Choice)
+               & " | Hunger" & Natural'Image (Turn.Before.Hunger)
+               & " ->" & Natural'Image (Turn.After.Hunger)
+               & " | Food" & Natural'Image (Turn.Before.Food)
+               & " ->" & Natural'Image (Turn.After.Food));
             Reward := Reward + Turn.Reward;
          end;
       end loop;
