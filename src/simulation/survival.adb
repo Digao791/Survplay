@@ -1,5 +1,54 @@
 package body Survival is
 
+   use type Grid.Position;
+   use type Grid.Tile;
+
+   function Day (State : Game_State) return Positive is (State.Current_Day);
+   function Hunger (State : Game_State) return Natural is (State.Hunger_Level);
+   function Status (State : Game_State) return Run_Status is (State.Current_Status);
+   function Food (State : Game_State) return Natural is (State.Food_Stock);
+
+   function Player_Position (State : Game_State) return Grid.Position is
+      (State.Location);
+   
+   function Tile_At (State : Game_State; Position : Grid.Position) return Grid.Tile 
+   is
+      Terrain : constant Grid.Tile := Grid.Tile_At (Position);
+   begin
+      if Terrain = Grid.Food and then not State.Food_Available then
+         return Grid.Ground;
+      end if;
+      return Terrain;
+   end Tile_At;
+
+   procedure Move_Player 
+      (State : in out Game_State;  Toward : Grid.Direction)
+   is
+      Destination : constant Grid.Position := 
+         Grid.Move (State.Location, Toward);
+   begin
+      if Destination = State.Location then
+         return;
+      end if;
+
+      State.Location := Destination;
+
+      if Tile_At (State, Destination) = Grid.Food and then State.Food_Stock < Initial_Food
+      then
+         State.Food_Stock := State.Food_Stock + 1;
+         State.Food_Available := False;
+      end if;
+   end Move_Player;
+
+   procedure Eat_Food (State : in out Game_State) is
+   begin
+      if State.Food_Stock > 0 then
+         State.Food_Stock := State.Food_Stock - 1;
+         State.Hunger_Level :=
+         Natural'Max (0, State.Hunger_Level - Hunger_Relief);
+      end if;
+   end Eat_Food;
+
    procedure Step (State : in out Game_State; Choice : Action) is
    begin
       if State.Current_Status /= Running then
@@ -7,15 +56,12 @@ package body Survival is
       end if;
 
       case Choice is
-         when Wait =>
-            null;
-
-         when Eat =>
-            if State.Food_Stock > 0 then
-               State.Food_Stock := State.Food_Stock - 1;
-               State.Hunger_Level :=
-               Natural'Max (0, State.Hunger_Level - Hunger_Relief);
-            end if;
+         when Wait => null;
+         when Eat => Eat_Food (State);
+         when Move_North => Move_Player (State, Grid.North);
+         when Move_South => Move_Player (State, Grid.South);
+         when Move_West  => Move_Player (State, Grid.West);
+         when Move_East  => Move_Player (State, Grid.East);
       end case;
 
       State.Hunger_Level := State.Hunger_Level + Hunger_Per_Day;
@@ -28,9 +74,5 @@ package body Survival is
          State.Current_Day := State.Current_Day + 1;
       end if;
    end Step;
-
-   function Day (State : Game_State) return Positive is (State.Current_Day);
-   function Hunger (State : Game_State) return Natural is (State.Hunger_Level);
-   function Status (State : Game_State) return Run_Status is (State.Current_Status);
-   function Food (State : Game_State) return Natural is (State.Food_Stock);
+   
 end Survival;

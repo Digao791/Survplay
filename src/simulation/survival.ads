@@ -1,7 +1,9 @@
+with Grid;
+
 package Survival is
    type Run_Status is (Running, Dead, Goal_Reached);
    type Game_State is private;
-   type Action is (Wait, Eat);
+   type Action is (Wait, Eat, Move_North, Move_South, Move_West, Move_East);
 
    Hunger_Per_Day : constant Natural := 10;
    Hunger_Relief : constant Natural := 30;
@@ -14,6 +16,8 @@ package Survival is
    function Hunger (State : Game_State) return Natural;
    function Status (State : Game_State) return Run_Status;
    function Food (State : Game_State) return Natural;
+   function Player_Position (State : Game_State) return Grid.Position;
+   function Tile_At(State : Game_State; Position : Grid.Position) return Grid.Tile;
 
    private
       type Game_State is record
@@ -21,5 +25,7 @@ package Survival is
          Hunger_Level : Natural := 0;
          Current_Status : Run_Status := Running;
          Food_Stock : Natural := 40;
+         Location    : Grid.Position := Grid.Start_Position;
+         Food_Available : Boolean := True;
       end record;
 end Survival;
