@@ -10,6 +10,7 @@ package Experience is
       Food   : Natural;
       Location : Grid.Position;
       Food_Available : Boolean;
+      Tick   : Day_Tick;
    end record;
    -- Transition carries the information before and after choise
    type Transition is record

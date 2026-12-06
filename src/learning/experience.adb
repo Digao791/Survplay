@@ -8,7 +8,8 @@ package body Experience is
       Hunger   => Hunger (Game), 
       Food => Food (Game) , 
       Location => Player_Position (Game),
-      Food_Available => Has_Map_Food (Game)
+      Food_Available => Has_Map_Food (Game), 
+      Tick => Tick (Game)
    );
 
    procedure Apply 
@@ -21,15 +22,28 @@ package body Experience is
       Step (Game, Choice);
       declare
          Outcome : constant Run_Status := Status (Game);
+         After   : constant Observation := Observe (Game);
+
+         Base_Reward : constant Integer := 
+            (case Outcome is
+               when Dead => -100,
+               when Goal_Reached    => 100,
+               when Running => 
+                  (if After.Day > Before.Day then 1 else 0));
+         
+         Pickup_Reward : constant Integer :=
+            (if Before.Food_Available and then not After.Food_Available then 5 else 0);
+
+         Meal_Reward : constant Integer :=
+         (if After.Food >= Before.Food then 0
+            elsif Before.Hunger >= 30 then 1
+            else -1);
       begin
          Result := 
             (Before  => Before,
              Choice  => Choice,
-             Reward  => (case Outcome is
-                           when Running => 1,
-                           when Dead    => -100,
-                           when Goal_Reached => 100),
-             After   => Observe (Game),
+             Reward  => Base_Reward + Pickup_Reward + Meal_Reward,
+             After   => After,
              Outcome => Outcome);
       end;
    end Apply;
