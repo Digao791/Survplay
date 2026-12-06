@@ -7,7 +7,7 @@ package body Survival is
    function Hunger (State : Game_State) return Natural is (State.Hunger_Level);
    function Status (State : Game_State) return Run_Status is (State.Current_Status);
    function Food (State : Game_State) return Natural is (State.Food_Stock);
-
+   function Has_Map_Food (State : Game_State) return Boolean is (State.Food_Available);
    function Player_Position (State : Game_State) return Grid.Position is
       (State.Location);
    

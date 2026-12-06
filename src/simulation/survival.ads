@@ -18,7 +18,7 @@ package Survival is
    function Food (State : Game_State) return Natural;
    function Player_Position (State : Game_State) return Grid.Position;
    function Tile_At(State : Game_State; Position : Grid.Position) return Grid.Tile;
-
+   function Has_Map_Food(State : Game_State) return Boolean;
    private
       type Game_State is record
          Current_Day  : Positive := 1;
