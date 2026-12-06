@@ -7,6 +7,8 @@ package body Q_Learning is
    Learning_Rate      : constant Float := 0.1;
    Discount           : constant Float := 0.99;
 
+   -- Creates the Key used in Map
+   -- It is generated based on current state of the game
    function State_Key (State : Experience.Observation) return Natural is
       Row_Count : constant Positive :=
         Grid.Row_Index'Last - Grid.Row_Index'First + 1;
@@ -25,6 +27,9 @@ package body Q_Learning is
       return Key * 2 + Boolean'Pos (State.Food_Available);
    end State_Key;
 
+   -- Returns an array of actions values
+   -- If there is no key, we return [0, 0, 0, 0, 0, ...] (Based on number of actions)
+   -- Otherwise, it returns the values from the existing key
    function Values_At
      (Table : Q_Table; Key : Natural) return Action_Values
    is
@@ -37,6 +42,8 @@ package body Q_Learning is
       return (others => 0.0);
    end Values_At;
 
+   -- Finds the Best action in returned array from function Values_At
+   -- It will run from values in the action array [a1 a2 a3 a4 a5 ...]
    function Best (Values : Action_Values) return Survival.Action is
       Choice : Survival.Action := Survival.Action'First;
    begin
@@ -49,24 +56,27 @@ package body Q_Learning is
       return Choice;
    end Best;
 
+   -- Best_Action Calls the Best action based in current state
    function Best_Action
      (Table : Q_Table;
       State : Experience.Observation) return Survival.Action
    is
      (Best (Values_At (Table, State_Key (State))));
 
+   -- Update the Q Table
+   -- Q(s, a) <- Q(s,a) + a[R + y*max(Q(s',a)) - Q(s,a)]
    procedure Update
      (Table : in out Q_Table;
       Turn  : Experience.Transition)
    is
-      Key    : constant Natural := State_Key (Turn.Before);
-      Values : Action_Values := Values_At (Table, Key);
-      Target : Float := Float (Turn.Reward);
+      Key    : constant Natural := State_Key (Turn.Before); -- Get Current State Key
+      Values : Action_Values := Values_At (Table, Key); -- Get array of actions values for key
+      Target : Float := Float (Turn.Reward); -- Get Reward of Action (eg. Alive + 1, Dead -100, Win + 100)
    begin
       if Turn.Outcome in Survival.Running then
          declare
             Next_Values : constant Action_Values :=
-              Values_At (Table, State_Key (Turn.After));
+              Values_At (Table, State_Key (Turn.After)); -- Get Next Turn Key and Values
          begin
             Target := Target + Discount * Next_Values (Best (Next_Values));
          end;
