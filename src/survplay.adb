@@ -16,7 +16,11 @@ begin
 
    exit when Survival.Status(Game) /= Survival.Running;
 
-   Survival.Advance_Day(Game);
+   if Survival.Hunger (Game) >= 30 and then Survival.Food (Game) > 0 then
+      Survival.Step (Game, Survival.Eat);
+   else
+      Survival.Step (Game, Survival.Wait);
+   end if;
    end loop;
 
 end Survplay;
