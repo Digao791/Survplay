@@ -1,8 +1,13 @@
 with Ada.Text_IO; use Ada.Text_IO;
+with Ada.Command_Line;
+with Player;
 with Survival;
 
 procedure Survplay is
    Game : Survival.Game_State;
+   Manual_Mode: constant Boolean := 
+      Ada.Command_Line.Argument_Count = 1
+      and then Ada.Command_Line.Argument (1) = "--manual";
    use type Survival.Run_Status;
 begin
 
@@ -16,11 +21,12 @@ begin
 
    exit when Survival.Status(Game) /= Survival.Running;
 
-   if Survival.Hunger (Game) >= 30 and then Survival.Food (Game) > 0 then
-      Survival.Step (Game, Survival.Eat);
+   if Manual_Mode then
+      Survival.Step (Game, Player.Read_Action);
    else
-      Survival.Step (Game, Survival.Wait);
+      Survival.Step (Game, Player.Chose_Action(Game));
    end if;
+
    end loop;
 
 end Survplay;
