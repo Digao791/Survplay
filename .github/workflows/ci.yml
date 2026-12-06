@@ -22,7 +22,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Setup Alire
-        uses: alire-project/alire-action@v6
+        uses: alire-project/setup-alire@v6
 
       - name: Build
         run: |
