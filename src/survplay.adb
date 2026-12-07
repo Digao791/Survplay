@@ -64,11 +64,6 @@ procedure Survplay is
       New_Line;
       Metrics_Display.Display_Metrics (Metrics);
 
-      if Experiment in Experiments.Training then
-         New_Line;
-         Metrics_Display.Display_Evaluation_Metrics (Metrics);
-      end if;
-
    end Print_Experiment;
 
 begin
