@@ -14,6 +14,7 @@ package body Experiments is
 
    Initial_Exploration_Rate : constant Float := 0.2;
    Final_Exploration_Rate : constant Float := 0.005;
+   Report_Interval : constant Positive := 100;
 
    function Evaluate_Greedy
       (Table   :  Q_Learning.Q_Table) return Evaluation_Result
@@ -66,7 +67,7 @@ package body Experiments is
       (Episodes : Positive; Seed : Integer; Mode : Experiment_Mode;
          Metrics : in out Training_Metrics.Monitor;
          On_Progress : access procedure 
-            (Completed : Positive; Snapshot : Results) := null) return Results 
+            (Completed : Positive; Metrics : Training_Metrics.Monitor) := null) return Results 
    is
       Generator : Random_Actions.Generator;
       Summary   : Results;
@@ -100,13 +101,10 @@ package body Experiments is
                   Experience.Apply (Game, Choice, Turn);
                   Training_Metrics.Record_Step 
                      (Data => Metrics, Choice => Choice, Exploring => Exploring);
-                     
+
                   if Mode = Training then
                      Q_Learning.Update (Table, Turn);
                   end if;
-
-                  Summary.Total_Reward := 
-                     Summary.Total_Reward + Long_Long_Integer (Turn.Reward);
 
                   Episode_Reward := Episode_Reward + Turn.Reward;
 
@@ -116,14 +114,11 @@ package body Experiments is
             Training_Metrics.Record_Episode
                (Metrics, Status (Game), Day (Game), Episode_Reward);
 
-            Summary.Total_End_Day := Summary.Total_End_Day + Day (Game);
-            if Status (Game) = Goal_Reached then
-               Summary.Wins := Summary.Wins + 1;
-            end if;
-
-            if On_Progress /= null and then (Episode mod 100 = 0)
-            then
-               On_Progress.all (Episode, Summary);
+            if Episode mod Report_Interval = 0 then
+               if On_Progress /= null then
+                  On_Progress.all (Episode, Metrics);
+               end if;
+               Training_Metrics.Reset_Interval (Metrics);
             end if;
          end;
       end loop;
