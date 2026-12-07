@@ -66,9 +66,13 @@ package body Experiments is
       - (Initial_Exploration_Rate - Final_Exploration_Rate)
          * Float (Episode - 1) / Float (Episodes - 1);
    end Exploration_Rate_At;
+
    function Run 
       (Episodes : Positive; Seed : Integer; Mode : Experiment_Mode;
          Metrics : in out Training_Metrics.Monitor;
+         On_Episode  : access procedure
+            (Episode : Positive; Epsilon : Float ; Outcome : Survival.Run_Status;
+             End_Day : Positive; Reward : Integer) := null;
          On_Progress : access procedure 
             (Completed : Positive; Metrics : Training_Metrics.Monitor) := null) return Results 
    is
@@ -125,6 +129,12 @@ package body Experiments is
 
             if Mode = Training then
                Training_Metrics.Record_Table_Size (Metrics, Q_Learning.Size (Table));
+            end if;
+
+            if On_Episode /= null then
+               On_Episode.all
+                  (Episode, (if Mode = Training then Epsilon else 1.0),
+                   Status (Game), Day (Game), Episode_Reward);
             end if;
 
             if Episode mod Report_Interval = 0 then

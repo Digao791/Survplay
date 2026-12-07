@@ -17,6 +17,9 @@ package Experiments is
    function Run 
       (Episodes : Positive; Seed : Integer; Mode : Experiment_Mode;
          Metrics : in out Training_Metrics.Monitor;
+         On_Episode  : access procedure
+            (Episode : Positive; Epsilon : Float ; Outcome : Survival.Run_Status;
+             End_Day : Positive; Reward : Integer) := null;
          On_Progress : access procedure 
             (Completed : Positive; Metrics : Training_Metrics.Monitor) := null) return Results;
 
