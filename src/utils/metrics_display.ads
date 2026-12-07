@@ -8,5 +8,5 @@ package Metrics_Display is
    procedure Display_Interval (Completed : Positive ; Metrics : Monitor);
    procedure Display_Interval_Header;
    procedure Display_Evaluation_Metrics (Metrics : Monitor);
-
+   procedure Display_Learning_Metrics (Metrics : Monitor);
 end Metrics_Display;

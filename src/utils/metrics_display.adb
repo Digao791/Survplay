@@ -3,6 +3,7 @@ with Ada.Text_IO; use Ada.Text_IO;
 with Ada.Float_Text_IO; 
 with Ada.Strings;
 with Survival; use Survival;
+with Q_Learning;
 
 package body Metrics_Display is 
 
@@ -12,11 +13,12 @@ package body Metrics_Display is
             (Long_Long_Integer'Image (Value),
                Ada.Strings.Both), Width));
 
-   function Num (Value : Float; Width : Natural := 0) return String
+   function Num 
+      (Value : Float; Width : Natural := 0; Decimals : Natural := 1) return String
    is
-      Buffer : String (1 .. 16); 
+      Buffer : String (1 .. 24); 
    begin
-      Ada.Float_Text_IO.Put (Buffer, Value, Aft => 1, Exp => 0);
+      Ada.Float_Text_IO.Put (Buffer, Value, Aft => Decimals, Exp => 0);
       declare
          Text : constant String := Ada.Strings.Fixed.Trim (Buffer, Ada.Strings.Both);
       begin
@@ -34,6 +36,8 @@ package body Metrics_Display is
    begin
       Display_Episodes_Metrics (Metrics);
       Display_Steps_Metrics (Metrics);
+      Display_Learning_Metrics (Metrics);
+      Display_Evaluation_Metrics (Metrics);
    end Display_Metrics;
 
    procedure Display_Episodes_Metrics (Metrics : Monitor) is 
@@ -73,6 +77,26 @@ package body Metrics_Display is
       Put_Line ("========================================");
    end Display_Steps_Metrics;
 
+   procedure Display_Learning_Metrics (Metrics : Monitor) is
+      Possible : constant Float := Float (Q_Learning.Key_Space);
+   begin
+      if Updates (Metrics) = 0 then
+         return;   --  no learning (e.g. the random baseline)
+      end if;
+
+      Put_Line ("========== LEARNING METRICS ============");
+      Put_Line ("Q-table states:" & Natural'Image (Table_Size (Metrics))
+                & " of" & Positive'Image (Q_Learning.Key_Space) & " possible ("
+                & Pct (100.0 * Float (Table_Size (Metrics)) / Possible) & ")");
+      Put_Line ("Q-table updates:" & Counter'Image (Updates (Metrics)));
+      Put_Line ("|TD error| ordinary steps: average "
+                & Num (Average_Abs_TD (Metrics), 0, 3)
+                & " | max " & Num (Max_Abs_TD (Metrics), 0, 2));
+      Put_Line ("|TD error| episode end:     average "
+                & Num (Average_Terminal_TD (Metrics), 0, 1));
+      Put_Line ("========================================");
+   end Display_Learning_Metrics;
+
    procedure Display_Evaluation_Metrics (Metrics : Monitor) is 
    begin
       if Evaluations (Metrics) = 0 then 
@@ -101,6 +125,7 @@ package body Metrics_Display is
    begin
       Put_Line ("Episodes      | Wins | Win rate | Avg day | Avg reward"
                               & " | Random |  Wait |  Move |   Eat"
+                              & " | States | New/1k | TD avg | End TD"
                               & " | Greedy | G.day | G.reward");
    end Display_Interval_Header;
 
@@ -116,6 +141,7 @@ package body Metrics_Display is
          Action_Share (Data => Metrics, Choice => Survival.Move_West, Over => Recent) +
          Action_Share (Data => Metrics, Choice => Survival.Move_East, Over => Recent);
       G : constant Evaluation := Last_Evaluation (Metrics);
+      Learned : constant Boolean := Updates (Metrics, Recent) > 0;
    begin
       Put_Line
         (Int (First, 5) & " -" & Int (Long_Long_Integer (Completed), 5)
@@ -127,6 +153,14 @@ package body Metrics_Display is
          & " | " & Num (Action_Share (Metrics, Wait, Recent), 4) & "%"
          & " | " & Num (Moves, 4) & "%"
          & " | " & Num (Action_Share (Metrics, Eat, Recent), 3) & "%"
+                  & " | " & (if Learned then Int (Long_Long_Integer (Table_Size (Metrics)), 6)
+                    else Ada.Strings.Fixed.Tail ("-", 6))
+         & " | " & (if Learned then Num (New_State_Rate (Metrics, Recent), 6)
+                    else Ada.Strings.Fixed.Tail ("-", 6))
+         & " | " & (if Learned then Num (Average_Abs_TD (Metrics, Recent), 6, 3)
+                    else Ada.Strings.Fixed.Tail ("-", 6))
+         & " | " & (if Learned then Num (Average_Terminal_TD (Metrics, Recent), 6)
+                    else Ada.Strings.Fixed.Tail ("-", 6))
          & " | " & Ada.Strings.Fixed.Tail (Verdict (G), 6)
          & " | " & (if G.Outcome = Running then Ada.Strings.Fixed.Tail ("-", 5)
                     else Int (Long_Long_Integer (G.End_Day), 5))
