@@ -6,12 +6,19 @@ package Training_Metrics is
 
    type Monitor is limited private;
 
+   type Action_Counts is array (Action) of Counter;
+
    procedure Record_Episode 
       (  Data  : in out Monitor;
          Outcome  : Run_Status;
          End_Day  : Positive;
          Reward : Integer)
    with Pre => Outcome in Dead | Goal_Reached;
+
+   procedure Record_Step
+      (Data : in out Monitor;
+       Choice  : Action;
+       Exploring : Boolean);
 
    function Episodes(Data : Monitor) return Counter;
    function Wins  (Data : Monitor) return Counter;
@@ -22,7 +29,13 @@ package Training_Metrics is
    function Average_Reward (Data : Monitor) return Float;
 
    function Best_Reward (Data : Monitor) return Integer;
-   
+
+   function Steps (Data : Monitor) return Counter;
+   function Average_Steps (Data : Monitor) return Float;
+   function Random_Choice_Rate (Data : Monitor) return Float;
+   function Action_Count (Data : Monitor; Choice : Action) return Counter;
+   function Action_Share (Data : Monitor; Choice : Action) return Float;
+
    private
 
    type Counters is record
@@ -32,6 +45,9 @@ package Training_Metrics is
       Total_Days  :  Counter  := 0;
       Total_Reward : Long_Long_Integer := 0;
       Best_Reward : Integer := Integer'First;
+      Steps : Counter := 0;
+      Random_Steps : Counter := 0;
+      Action_Visits : Action_Counts := (others => 0);
    end record;
 
    type Monitor is limited record
