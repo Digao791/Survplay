@@ -5,7 +5,7 @@ package Training_Metrics is
    subtype Counter is Long_Long_Integer range 0 .. Long_Long_Integer'Last;
 
    type Monitor is limited private;
-
+   type Scope is (Overall, Recent);
    type Action_Counts is array (Action) of Counter;
 
    procedure Record_Episode 
@@ -20,21 +20,23 @@ package Training_Metrics is
        Choice  : Action;
        Exploring : Boolean);
 
-   function Episodes(Data : Monitor) return Counter;
-   function Wins  (Data : Monitor) return Counter;
-   function Deaths (Data   : Monitor) return Counter;
+   procedure Reset_Interval (Data : in out Monitor);
+
+   function Episodes(Data : Monitor; Over : Scope := Overall) return Counter;
+   function Wins  (Data : Monitor; Over : Scope := Overall) return Counter;
+   function Deaths (Data   : Monitor; Over : Scope := Overall) return Counter;
    
-   function Win_Rate (Data :  Monitor) return Float;
-   function Average_End_Day   (Data : Monitor) return Float;
-   function Average_Reward (Data : Monitor) return Float;
+   function Win_Rate (Data :  Monitor; Over : Scope := Overall) return Float;
+   function Average_End_Day   (Data : Monitor; Over : Scope := Overall) return Float;
+   function Average_Reward (Data : Monitor; Over : Scope := Overall) return Float;
 
-   function Best_Reward (Data : Monitor) return Integer;
+   function Best_Reward (Data : Monitor; Over : Scope := Overall) return Integer;
 
-   function Steps (Data : Monitor) return Counter;
-   function Average_Steps (Data : Monitor) return Float;
-   function Random_Choice_Rate (Data : Monitor) return Float;
-   function Action_Count (Data : Monitor; Choice : Action) return Counter;
-   function Action_Share (Data : Monitor; Choice : Action) return Float;
+   function Steps (Data : Monitor; Over : Scope := Overall) return Counter;
+   function Average_Steps (Data : Monitor; Over : Scope := Overall) return Float;
+   function Random_Choice_Rate (Data : Monitor; Over : Scope := Overall) return Float;
+   function Action_Count (Data : Monitor; Choice : Action; Over : Scope := Overall) return Counter;
+   function Action_Share (Data : Monitor; Choice : Action; Over : Scope := Overall) return Float;
 
    private
 
@@ -52,6 +54,7 @@ package Training_Metrics is
 
    type Monitor is limited record
       Total : Counters;
+      Interval : Counters;
    end record;
 
 end Training_Metrics;

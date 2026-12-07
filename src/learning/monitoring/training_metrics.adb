@@ -4,12 +4,14 @@ package body Training_Metrics is
    function Ratio (Numerator, Denominator : Long_Long_Integer) return Float is 
       (if Denominator = 0 then 0.0 else Float (Numerator) / Float (Denominator));
 
-   procedure Record_Episode (Data : in out Monitor; 
-      Outcome : Run_Status; 
-      End_Day : Positive;
-      Reward  : Integer)
+   function Pick (Data : Monitor ; Over : Scope) return Counters 
+      is (case Over is 
+            when Overall => Data.Total,
+            when Recent => Data.Interval);
+
+   procedure Add_Episode 
+      (T : in out Counters; Outcome: Run_Status; End_Day : Positive; Reward : Integer)
    is
-      T : Counters renames Data.Total;
    begin
       T.Episodes := T.Episodes + 1;
       T.Total_Days := T.Total_Days + Counter (End_Day);
@@ -21,39 +23,64 @@ package body Training_Metrics is
          when Dead         => T.Deaths := T.Deaths + 1;
          when Running      => null;
       end case;
- 
-   end Record_Episode;
+   end Add_Episode;
 
-   procedure Record_Step (Data : in out Monitor; Choice : Action; Exploring : Boolean)
+   procedure Add_Step (T : in out Counters; Choice : Action; Exploring : Boolean)
    is
-      T : Counters renames Data.Total;
    begin
       T.Steps := T.Steps + 1;
       T.Action_Visits (Choice) := T.Action_Visits (Choice) + 1;
       if Exploring then
          T.Random_Steps := T.Random_Steps + 1;
       end if;
+   end Add_Step;
+
+   procedure Record_Episode (Data : in out Monitor; 
+      Outcome : Run_Status; 
+      End_Day : Positive;
+      Reward  : Integer)
+   is
+   begin
+      Add_Episode (Data.Total, Outcome, End_Day, Reward);
+      Add_Episode (Data.Interval, Outcome, End_Day, Reward);
+   end Record_Episode;
+
+   procedure Record_Step (Data : in out Monitor; Choice : Action; Exploring : Boolean)
+   is
+   begin
+      Add_Step (Data.Total, Choice, Exploring);
+      Add_Step (Data.Interval, Choice, Exploring);
    end Record_Step;
 
-   function Episodes (Data : Monitor) return Counter is (Data.Total.Episodes);
-   function Wins     (Data : Monitor) return Counter is (Data.Total.Wins);
-   function Deaths   (Data : Monitor) return Counter is (Data.Total.Deaths);
-   function Win_Rate (Data : Monitor) return Float is       
-      (100.0 * Ratio (Data.Total.Wins, Data.Total.Episodes));
-   function Average_End_Day (Data : Monitor) return Float is 
-      (Ratio (Data.Total.Total_Days, Data.Total.Episodes));
-   function Average_Reward (Data : Monitor) return Float is 
-      (Ratio (Data.Total.Total_Reward,  Data.Total.Episodes));
-   function Best_Reward (Data : Monitor) return Integer is (Data.Total.Best_Reward);
-   function Steps (Data : Monitor) return Counter is (Data.Total.Steps);
-   function Average_Steps (Data : Monitor) return Float is
-      (Ratio (Data.Total.Steps, Data.Total.Episodes));
-   function Random_Choice_Rate (Data : Monitor) return Float is 
-      (100.0 * Ratio (Data.Total.Random_Steps, Data.Total.Steps));
-   function Action_Count (Data : Monitor; Choice : Action) return Counter is
-      (Data.Total.Action_Visits (Choice));
-   function Action_Share (Data : Monitor; Choice : Action) return Float is
-      (100.0 * Ratio (Data.Total.Action_Visits (Choice), Data.Total.Steps));
+   procedure Reset_Interval (Data : in out Monitor) is 
+      begin
+         Data.Interval := Counters'(others => <>);
+      end Reset_Interval;
+
+   function Episodes (Data : Monitor ; Over : Scope := Overall) return Counter is 
+      (Pick (Data, Over).Episodes);
+   function Wins     (Data : Monitor ; Over : Scope := Overall) return Counter is 
+      (Pick (Data, Over).Wins);
+   function Deaths   (Data : Monitor ; Over : Scope := Overall) return Counter is 
+      (Pick (Data, Over).Deaths);
+   function Win_Rate (Data : Monitor ; Over : Scope := Overall) return Float is       
+      (100.0 * Ratio (Pick (Data, Over).Wins, Pick (Data, Over).Episodes));
+   function Average_End_Day (Data : Monitor ; Over : Scope := Overall) return Float is 
+      (Ratio ( Pick( Data, Over ).Total_Days, Pick (Data, Over).Episodes));
+   function Average_Reward (Data : Monitor ; Over : Scope := Overall) return Float is 
+      (Ratio ( Pick (Data, Over).Total_Reward,  Pick (Data, Over).Episodes));
+   function Best_Reward (Data : Monitor ; Over : Scope := Overall) return Integer is 
+      (Pick (Data, Over).Best_Reward);
+   function Steps (Data : Monitor ; Over : Scope := Overall) return Counter is 
+      (Pick (Data, Over).Steps);
+   function Average_Steps (Data : Monitor ; Over : Scope := Overall) return Float is
+      (Ratio (Pick (Data, Over).Steps, Pick (Data, Over).Episodes));
+   function Random_Choice_Rate (Data : Monitor ; Over : Scope := Overall) return Float is 
+      (100.0 * Ratio (Pick (Data, Over).Random_Steps, Pick (Data, Over).Steps));
+   function Action_Count (Data : Monitor; Choice : Action; Over : Scope := Overall) return Counter is
+      (Pick (Data, Over).Action_Visits (Choice));
+   function Action_Share (Data : Monitor; Choice : Action; Over : Scope := Overall) return Float is
+      (100.0 * Ratio (Pick (Data, Over).Action_Visits (Choice), Pick (Data, Over).Steps));
 
 
 end Training_Metrics;
