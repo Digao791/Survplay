@@ -1,3 +1,5 @@
+with Ada.Characters;
+with Ada.Characters.Handling;
 with Ada.Text_IO; use Ada.Text_IO;
 with Ada.Command_Line;
 with Metrics_Display;
@@ -7,12 +9,19 @@ with Experiments;
 with Grid;
 with Training_Metrics;
 with Game_Config;
+with CSV_Export;
+
 
 procedure Survplay is
    use type Survival.Run_Status;
    use type Experiments.Experiment_Mode;
+
+   Export_Csv : constant Boolean :=
+      (if Ada.Command_Line.Argument_Count = 2
+         then Ada.Command_Line.Argument (2) = "--csv");
+
    Mode  : constant String := 
-      (if Ada.Command_Line.Argument_Count = 1
+      (if Ada.Command_Line.Argument_Count = 1 or else Export_Csv
          then Ada.Command_Line.Argument (1) else "");
    
    procedure Play (Manual_Mode : Boolean) is
@@ -46,24 +55,42 @@ procedure Survplay is
 
    procedure Print_Experiment (Experiment : Experiments.Experiment_Mode) is
       Episodes : constant Positive := Game_Config.Training_Episodes;
-
       Metrics : Training_Metrics.Monitor;
-
       Summary  : Experiments.Results;
+      Csv_Name : constant String :=
+         Game_Config.Results_Directory & "/"
+         & Ada.Characters.Handling.To_Lower (Experiment'Image)
+         & "_seed" & Game_Config.Seed'Image & ".csv";
+      Exported : Boolean := False;
    begin
 
       New_Line;
       Put_Line ("Run in Mode : [ " & Experiment'Image & " ]");
       New_Line;
 
+      if Export_Csv then
+         CSV_Export.Write_File (Csv_Name);
+      end if;
+
       Metrics_Display.Display_Interval_Header;
-      Summary := Experiments.Run 
+      Summary := Experiments.Run
       (Episodes => Episodes, Seed => Game_Config.Seed, 
                Mode => Experiment, Metrics => Metrics,
+               On_Episode => (if Is_Open (CSV_Export.Csv) then CSV_Export.Write_Episode'Access else null),
                 On_Progress => Metrics_Display.Display_Interval'Access);
       
+      if Is_Open (CSV_Export.Csv) then
+         Close (CSV_Export.Csv);
+         Exported := True;
+      end if;
+
       New_Line;
       Metrics_Display.Display_Metrics (Metrics);
+
+      if Exported then
+         New_Line;
+         Put_Line ("Episodes CSV: " & Csv_Name);
+      end if;
 
    end Print_Experiment;
 
@@ -77,7 +104,7 @@ begin
    elsif Mode = "--train" then
       Print_Experiment (Experiments.Training);
    else
-      Put_Line (Standard_Error, "Usage: survplay [--manual | --random | --train]");
+      Put_Line (Standard_Error, "Usage: survplay [--manual | --random | --train [--csv]]");
       Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Failure);
    end if;
 
