@@ -1,5 +1,6 @@
 with Ada.Text_IO; use Ada.Text_IO;
 with Ada.Command_Line;
+with Metrics_Display;
 with Player;
 with Survival;
 with Experiments;
@@ -73,22 +74,10 @@ procedure Survplay is
    begin
 
       New_Line;
-      Put_Line ("Metrics");
-      Put_Line ("Episodes:" & Training_Metrics.Counter'Image
-                  (Training_Metrics.Episodes (Metrics)));
-      Put_Line ("Wins:" & Training_Metrics.Counter'Image
-                  (Training_Metrics.Wins (Metrics))
-                & " | Deaths:" & Training_Metrics.Counter'Image
-                  (Training_Metrics.Deaths (Metrics)));
-      Put_Line ("Win rate:" & Float'Image (Training_Metrics.Win_Rate (Metrics)) & "%");
-      Put_Line ("Average end day:"
-                & Float'Image (Training_Metrics.Average_End_Day (Metrics)));
-      Put_Line ("Average reward:"
-                & Float'Image (Training_Metrics.Average_Reward (Metrics)));
-      Put_Line ("Best reward:"
-                & Integer'Image (Training_Metrics.Best_Reward (Metrics)));
+      Put_Line ("Run in Mode : [ " & Experiment'Image & " ]");
+      New_Line;
 
-
+      Metrics_Display.Display_Metrics (Metrics);
 
       if Experiment in Experiments.Training then
          New_Line;
