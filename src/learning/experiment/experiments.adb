@@ -12,7 +12,8 @@ package body Experiments is
 
    package Random_Actions is new Ada.Numerics.Discrete_Random (Action);
 
-   Exploration_Rate : constant Float := 0.2;
+   Initial_Exploration_Rate : constant Float := 0.2;
+   Final_Exploration_Rate : constant Float := 0.005;
 
    function Evaluate_Greedy
       (Table   :  Q_Learning.Q_Table) return Evaluation_Result
@@ -47,6 +48,20 @@ package body Experiments is
       return (Outcome => Status (Game), End_Day => Day (Game), Reward => Reward);
    end Evaluate_Greedy;
 
+   function Exploration_Rate_At
+   (Episode : Positive; Episodes : Positive) return Float
+   is
+   begin
+      if Episodes = 1 or else Episode = 1 then
+         return Initial_Exploration_Rate;
+      elsif Episode = Episodes then
+         return Final_Exploration_Rate;
+      end if;
+
+      return Initial_Exploration_Rate
+      - (Initial_Exploration_Rate - Final_Exploration_Rate)
+         * Float (Episode - 1) / Float (Episodes - 1);
+   end Exploration_Rate_At;
    function Evaluate_Random 
       (Episodes : Positive; Seed : Integer; Mode : Experiment_Mode;
          On_Progress : access procedure 
@@ -63,6 +78,7 @@ package body Experiments is
       for Episode in 1 .. Episodes loop
          declare
             Game : Game_State;
+            Epsilon : constant Float := Exploration_Rate_At (Episode, Episodes);
          begin
             while Status (Game) = Running loop
                declare
@@ -70,7 +86,7 @@ package body Experiments is
                   Choice   : Action;
                begin
                   if Mode = Training and then 
-                     Ada.Numerics.Float_Random.Random (Exploration) >= Exploration_Rate then
+                     Ada.Numerics.Float_Random.Random (Exploration) >= Epsilon then
                      Choice := Q_Learning.Best_Action (Table, Experience.Observe (Game));
                   else
                      Choice := Random_Actions.Random (Generator);
@@ -88,14 +104,14 @@ package body Experiments is
                end;
             end loop;
 
-            if On_Progress /= null and then (Episode mod 100 = 0)
-            then
-               On_Progress.all (Episode, Summary);
-            end if;
-
             Summary.Total_End_Day := Summary.Total_End_Day + Day (Game);
             if Status (Game) = Goal_Reached then
                Summary.Wins := Summary.Wins + 1;
+            end if;
+
+            if On_Progress /= null and then (Episode mod 100 = 0)
+            then
+               On_Progress.all (Episode, Summary);
             end if;
          end;
       end loop;

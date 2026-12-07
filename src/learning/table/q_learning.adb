@@ -16,7 +16,7 @@ package body Q_Learning is
         Grid.Column_Index'Last - Grid.Column_Index'First + 1;
       Hunger_Band : constant Natural :=
         State.Hunger * Hunger_Level_Count / Survival.Fatal_Hunger;
-      Key : Natural := State.Day - 1;
+      Key : Natural := Boolean'Pos (State.Day = Survival.Survival_Goal);
    begin
       Key := Key * Survival.Ticks_Per_Day + State.Tick;
       Key := Key * Hunger_Level_Count + Hunger_Band;
