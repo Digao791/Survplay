@@ -86,16 +86,21 @@ package body Experiments is
                declare
                   Turn : Experience.Transition;
                   Choice   : Action;
+                  Exploring : Boolean;
                begin
                   if Mode = Training and then 
                      Ada.Numerics.Float_Random.Random (Exploration) >= Epsilon then
+                     Exploring := False;
                      Choice := Q_Learning.Best_Action (Table, Experience.Observe (Game));
                   else
+                     Exploring := True;
                      Choice := Random_Actions.Random (Generator);
                   end if;
 
                   Experience.Apply (Game, Choice, Turn);
-
+                  Training_Metrics.Record_Step 
+                     (Data => Metrics, Choice => Choice, Exploring => Exploring);
+                     
                   if Mode = Training then
                      Q_Learning.Update (Table, Turn);
                   end if;
