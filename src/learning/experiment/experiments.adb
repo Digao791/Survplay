@@ -62,8 +62,9 @@ package body Experiments is
       - (Initial_Exploration_Rate - Final_Exploration_Rate)
          * Float (Episode - 1) / Float (Episodes - 1);
    end Exploration_Rate_At;
-   function Evaluate_Random 
+   function Run 
       (Episodes : Positive; Seed : Integer; Mode : Experiment_Mode;
+         Metrics : in out Training_Metrics.Monitor;
          On_Progress : access procedure 
             (Completed : Positive; Snapshot : Results) := null) return Results 
    is
@@ -79,6 +80,7 @@ package body Experiments is
          declare
             Game : Game_State;
             Epsilon : constant Float := Exploration_Rate_At (Episode, Episodes);
+            Episode_Reward : Integer := 0;
          begin
             while Status (Game) = Running loop
                declare
@@ -101,8 +103,13 @@ package body Experiments is
                   Summary.Total_Reward := 
                      Summary.Total_Reward + Long_Long_Integer (Turn.Reward);
 
+                  Episode_Reward := Episode_Reward + Turn.Reward;
+
                end;
             end loop;
+
+            Training_Metrics.Record_Episode
+               (Metrics, Status (Game), Day (Game), Episode_Reward);
 
             Summary.Total_End_Day := Summary.Total_End_Day + Day (Game);
             if Status (Game) = Goal_Reached then
@@ -121,6 +128,6 @@ package body Experiments is
       end if;
 
       return Summary;
-   end Evaluate_Random;
+   end Run;
 
 end Experiments;

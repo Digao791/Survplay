@@ -1,4 +1,5 @@
 with Survival;
+with Training_Metrics;
 package Experiments is
 
    type Experiment_Mode is (Random_Baseline, Training);
@@ -16,8 +17,9 @@ package Experiments is
       Evaluation  : Evaluation_Result;
    end record;
 
-   function Evaluate_Random 
+   function Run 
       (Episodes : Positive; Seed : Integer; Mode : Experiment_Mode;
+         Metrics : in out Training_Metrics.Monitor;
          On_Progress : access procedure 
             (Completed : Positive; Snapshot : Results) := null) return Results;
 
