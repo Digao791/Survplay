@@ -4,6 +4,7 @@ with Player;
 with Survival;
 with Experiments;
 with Grid;
+with Training_Metrics;
 
 procedure Survplay is
    use type Survival.Run_Status;
@@ -56,20 +57,38 @@ procedure Survplay is
             & " | Win rate" & Float'Image (Win_Rate) & "%");
       end Show_Progress;
 
+      Metrics : Training_Metrics.Monitor;
+
       Summary  : constant Experiments.Results :=
-         Experiments.Evaluate_Random 
+         Experiments.Run 
             (Episodes => Episodes, Seed => 42,
-             Mode => Experiment, On_Progress => Show_Progress'Access);
+             Mode => Experiment, 
+             Metrics => Metrics,
+             On_Progress => Show_Progress'Access);
 
       Mean_End_Day   : constant Float := 
          Float (Summary.Total_End_Day) / Float (Episodes);
       Mean_Reward    : constant Float :=
          Float (Summary.Total_Reward) / Float (Episodes);
    begin
-      Put_Line ("Episodes:" & Positive'Image (Episodes));
-      Put_Line ("Wins:" & Natural'Image (Summary.Wins));
-      Put_Line ("Mean ending day:" & Float'Image (Mean_End_Day));
-      Put_Line ("Mean episode reward:" & Float'Image (Mean_Reward));
+
+      New_Line;
+      Put_Line ("Metrics");
+      Put_Line ("Episodes:" & Training_Metrics.Counter'Image
+                  (Training_Metrics.Episodes (Metrics)));
+      Put_Line ("Wins:" & Training_Metrics.Counter'Image
+                  (Training_Metrics.Wins (Metrics))
+                & " | Deaths:" & Training_Metrics.Counter'Image
+                  (Training_Metrics.Deaths (Metrics)));
+      Put_Line ("Win rate:" & Float'Image (Training_Metrics.Win_Rate (Metrics)) & "%");
+      Put_Line ("Average end day:"
+                & Float'Image (Training_Metrics.Average_End_Day (Metrics)));
+      Put_Line ("Average reward:"
+                & Float'Image (Training_Metrics.Average_Reward (Metrics)));
+      Put_Line ("Best reward:"
+                & Integer'Image (Training_Metrics.Best_Reward (Metrics)));
+
+
 
       if Experiment in Experiments.Training then
          New_Line;
