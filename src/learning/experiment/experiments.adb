@@ -104,7 +104,13 @@ package body Experiments is
                      (Data => Metrics, Choice => Choice, Exploring => Exploring);
 
                   if Mode = Training then
-                     Q_Learning.Update (Table, Turn);
+                     declare
+                        TD_Error : Float;
+                     begin
+                        Q_Learning.Update (Table, Turn, TD_Error);
+                        Training_Metrics.Record_Learning 
+                           (Metrics, TD_Error, Turn.Outcome /= Running);
+                     end;
                   end if;
 
                   Episode_Reward := Episode_Reward + Turn.Reward;
@@ -114,6 +120,10 @@ package body Experiments is
 
             Training_Metrics.Record_Episode
                (Metrics, Status (Game), Day (Game), Episode_Reward);
+
+            if Mode = Training then
+               Training_Metrics.Record_Table_Size (Metrics, Q_Learning.Size (Table));
+            end if;
 
             if Episode mod Report_Interval = 0 then
                if Mode = Training then
