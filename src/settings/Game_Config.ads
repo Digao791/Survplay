@@ -74,5 +74,7 @@ package Game_Config is
 
    Report_Interval   : constant Positive := 100; -- A report will be displayed after X Episodes
   
+   -- ============================== [ CSV REPORT] ===================================
 
+   Results_Directory : constant String := "results";
 end Game_Config;
