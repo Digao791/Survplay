@@ -70,9 +70,7 @@ package body Experiments is
    function Run 
       (Episodes : Positive; Seed : Integer; Mode : Experiment_Mode;
          Metrics : in out Training_Metrics.Monitor;
-         On_Episode  : access procedure
-            (Episode : Positive; Epsilon : Float ; Outcome : Survival.Run_Status;
-             End_Day : Positive; Reward : Integer) := null;
+         On_Episode  : access procedure (Report : Episode_Report) := null;
          On_Progress : access procedure 
             (Completed : Positive; Metrics : Training_Metrics.Monitor) := null) return Results 
    is
@@ -89,6 +87,12 @@ package body Experiments is
             Game : Game_State;
             Epsilon : constant Float := Exploration_Rate_At (Episode, Episodes);
             Episode_Reward : Integer := 0;
+            Episode_Steps  : Natural := 0;
+            Size_Before    : constant Natural := Q_Learning.Size (Table);
+            Tally          : Action_Tally := (others => 0);
+            Random_Steps   : Natural := 0;
+            Ordinary_TD    : Float := 0.0;   --  sum of |TD|, non-final updates
+            Final_TD       : Float := 0.0;   --  |TD| of the final update
          begin
             while Status (Game) = Running loop
                declare
@@ -116,11 +120,20 @@ package body Experiments is
                         Q_Learning.Update (Table, Turn, TD_Error);
                         Training_Metrics.Record_Learning 
                            (Metrics, TD_Error, Turn.Outcome /= Running);
+                                                if Turn.Outcome = Running then
+                        Ordinary_TD := Ordinary_TD + abs TD_Error;
+                        else
+                           Final_TD := abs TD_Error;
+                        end if;
                      end;
                   end if;
 
                   Episode_Reward := Episode_Reward + Turn.Reward;
-
+                  Episode_Steps  := Episode_Steps + 1;
+                  Tally (Choice) := Tally (Choice) + 1;
+                  if Exploring then
+                     Random_Steps := Random_Steps + 1;
+                  end if;
                end;
             end loop;
 
@@ -133,8 +146,19 @@ package body Experiments is
 
             if On_Episode /= null then
                On_Episode.all
-                  (Episode, (if Mode = Training then Epsilon else 1.0),
-                   Status (Game), Day (Game), Episode_Reward);
+                  ((Episode      => Episode,
+                    Epsilon      => (if Mode = Training then Epsilon else 1.0),
+                    Outcome      => Status (Game),
+                    End_Day      => Day (Game),
+                    Reward       => Episode_Reward,
+                    Steps        => Episode_Steps,
+                    Actions      => Tally,
+                    Random_Steps => Random_Steps,
+                    New_States   => Q_Learning.Size (Table) - Size_Before,
+                    Avg_Abs_TD   =>
+                       (if Episode_Steps > 1
+                        then Ordinary_TD / Float (Episode_Steps - 1) else 0.0),
+                    End_Abs_TD   => Final_TD));
             end if;
 
             if Episode mod Report_Interval = 0 then
