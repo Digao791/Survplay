@@ -52,6 +52,23 @@ package body Training_Metrics is
       Add_Step (Data.Interval, Choice, Exploring);
    end Record_Step;
 
+   procedure Record_Evaluation (Data : in out Monitor;
+      Episode : Positive; Outcome : Run_Status; 
+      End_Day : Positive; Reward : Integer) 
+   is
+      G : Evaluation_Stats renames Data.Greedy;
+   begin
+      G.Count := G.Count + 1;
+      if Outcome = Goal_Reached then
+         G.Wins := G.Wins + 1;
+         if G.First_Win = 0 then
+            G.First_Win := Episode;
+         end if;
+      end if;
+      G.Last := (Outcome => Outcome, End_Day => End_Day, Reward => Reward);
+   end Record_Evaluation;
+
+
    procedure Reset_Interval (Data : in out Monitor) is 
       begin
          Data.Interval := Counters'(others => <>);
@@ -81,6 +98,10 @@ package body Training_Metrics is
       (Pick (Data, Over).Action_Visits (Choice));
    function Action_Share (Data : Monitor; Choice : Action; Over : Scope := Overall) return Float is
       (100.0 * Ratio (Pick (Data, Over).Action_Visits (Choice), Pick (Data, Over).Steps));
+   function Evaluations (Data : Monitor) return Counter is (Data.Greedy.Count);
+   function Evaluation_Wins (Data : Monitor) return Counter is (Data.Greedy.Wins);
+   function First_Evaluation_Win (Data : Monitor) return Natural is (Data.Greedy.First_Win);
+   function Last_Evaluation (Data : Monitor) return Evaluation is (Data.Greedy.Last);
 
 
 end Training_Metrics;
