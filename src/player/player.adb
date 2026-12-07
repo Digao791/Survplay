@@ -7,7 +7,7 @@ package body Player is
    -- Automatic Action Selection
    function Chose_Action (State : Survival.Game_State) return Action is
    begin
-      if Hunger (State) >= 30 and then Food (State) > 0 then
+      if Hunger (State) >= Hunger_Relief and then Food (State) > 0 then
          return Eat;
       else
          return Wait;

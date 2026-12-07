@@ -6,6 +6,7 @@ with Survival;
 with Experiments;
 with Grid;
 with Training_Metrics;
+with Game_Config;
 
 procedure Survplay is
    use type Survival.Run_Status;
@@ -44,7 +45,7 @@ procedure Survplay is
    end Play;
 
    procedure Print_Experiment (Experiment : Experiments.Experiment_Mode) is
-      Episodes : constant Positive := 1_000;
+      Episodes : constant Positive := Game_Config.Training_Episodes;
 
       Metrics : Training_Metrics.Monitor;
 
@@ -57,7 +58,7 @@ procedure Survplay is
 
       Metrics_Display.Display_Interval_Header;
       Summary := Experiments.Run 
-      (Episodes => Episodes, Seed => 42, 
+      (Episodes => Episodes, Seed => Game_Config.Seed, 
                Mode => Experiment, Metrics => Metrics,
                 On_Progress => Metrics_Display.Display_Interval'Access);
       

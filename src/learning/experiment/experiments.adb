@@ -5,6 +5,7 @@ with Survival; use Survival;
 with Experience;
 with Ada.Numerics.Float_Random;
 with Q_Learning;
+with Game_Config;
 
 package body Experiments is 
 
@@ -12,9 +13,9 @@ package body Experiments is
 
    package Random_Actions is new Ada.Numerics.Discrete_Random (Action);
 
-   Initial_Exploration_Rate : constant Float := 0.2;
-   Final_Exploration_Rate : constant Float := 0.005;
-   Report_Interval : constant Positive := 100;
+   Initial_Exploration_Rate : constant Float := Game_Config.Initial_Exploration_Rate;
+   Final_Exploration_Rate : constant Float := Game_Config.Final_Exploration_Rate;
+   Report_Interval : constant Positive := Game_Config.Report_Interval;
 
    function Evaluate_Greedy
       (Table   :  Q_Learning.Q_Table; Verbose : Boolean := False)
@@ -30,7 +31,8 @@ package body Experiments is
             Turn     :  Experience.Transition;
          begin
             Experience.Apply  (Game, Choice, Turn);
-            if Verbose and then Turn.Before.Hunger >= 90 and then Turn.Before.Food > 0
+            if Verbose and then Turn.Before.Hunger >= Fatal_Hunger - Hunger_Per_Day and then
+                Turn.Before.Food > 0
                and then Turn.Before.Tick = Survival.Day_Tick'Last
             then
                Ada.Text_IO.Put_Line

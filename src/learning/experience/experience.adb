@@ -1,4 +1,5 @@
 with Survival; use Survival;
+with Game_Config;
 
 package body Experience is
 
@@ -26,18 +27,19 @@ package body Experience is
 
          Base_Reward : constant Integer := 
             (case Outcome is
-               when Dead => -100,
-               when Goal_Reached    => 100,
+               when Dead => Game_Config.Reward_Death,
+               when Goal_Reached    => Game_Config.Reward_Goal,
                when Running => 
-                  (if After.Day > Before.Day then 1 else 0));
+                  (if After.Day > Before.Day then Game_Config.Reward_Day else 0));
          
          Pickup_Reward : constant Integer :=
-            (if Before.Food_Available and then not After.Food_Available then 5 else 0);
+            (if Before.Food_Available and then not After.Food_Available
+             then Game_Config.Reward_Pickup else 0);
 
          Meal_Reward : constant Integer :=
          (if After.Food >= Before.Food then 0
-            elsif Before.Hunger >= 30 then 1
-            else -1);
+            elsif Before.Hunger >= Hunger_Relief then Game_Config.Reward_Good_Meal
+            else Game_Config.Reward_Wasted_Meal);
       begin
          Result := 
             (Before  => Before,

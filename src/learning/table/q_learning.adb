@@ -1,11 +1,12 @@
 with Experience;
 with Grid;
 with Survival;
+with Game_Config;
 
 package body Q_Learning is
-   Hunger_Level_Count : constant Positive := 10;
-   Learning_Rate      : constant Float := 0.1;
-   Discount           : constant Float := 0.99;
+   Hunger_Level_Count : constant Positive := Game_Config.Hunger_Bands;
+   Learning_Rate      : constant Float := Game_Config.Learning_Rate;
+   Discount           : constant Float := Game_Config.Discount;
 
    -- Creates the Key used in Map
    -- It is generated based on current state of the game
