@@ -17,8 +17,8 @@ procedure Survplay is
    use type Experiments.Experiment_Mode;
 
    Export_Csv : constant Boolean :=
-      (if Ada.Command_Line.Argument_Count = 2
-         then Ada.Command_Line.Argument (2) = "--csv");
+      (if Ada.Command_Line.Argument_Count = 2 and
+         then Ada.Command_Line.Argument (2) = "--csv" then True else False);
 
    Mode  : constant String := 
       (if Ada.Command_Line.Argument_Count = 1 or else Export_Csv
@@ -67,6 +67,8 @@ procedure Survplay is
       New_Line;
       Put_Line ("Run in Mode : [ " & Experiment'Image & " ]");
       New_Line;
+      Put_Line (Export_Csv'Image);
+      Put_Line (Ada.Command_Line.Argument_Count'Image);
 
       if Export_Csv then
          CSV_Export.Write_File (Csv_Name);
