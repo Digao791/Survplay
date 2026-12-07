@@ -17,7 +17,8 @@ package body Experiments is
    Report_Interval : constant Positive := 100;
 
    function Evaluate_Greedy
-      (Table   :  Q_Learning.Q_Table) return Evaluation_Result
+      (Table   :  Q_Learning.Q_Table; Verbose : Boolean := False)
+          return Evaluation_Result
    is
       Game  :  Game_State;
       Reward   :  Integer  := 0;
@@ -29,7 +30,7 @@ package body Experiments is
             Turn     :  Experience.Transition;
          begin
             Experience.Apply  (Game, Choice, Turn);
-            if Turn.Before.Hunger >= 90 and then Turn.Before.Food > 0
+            if Verbose and then Turn.Before.Hunger >= 90 and then Turn.Before.Food > 0
                and then Turn.Before.Tick = Survival.Day_Tick'Last
             then
                Ada.Text_IO.Put_Line
@@ -115,6 +116,16 @@ package body Experiments is
                (Metrics, Status (Game), Day (Game), Episode_Reward);
 
             if Episode mod Report_Interval = 0 then
+               if Mode = Training then
+                  declare
+                     Check : constant Evaluation_Result :=
+                        Evaluate_Greedy (Table);
+                  begin
+                     Training_Metrics.Record_Evaluation 
+                        (Metrics, Episode, Check.Outcome, Check.End_Day, Check.Reward);
+                  end;
+               end if;
+
                if On_Progress /= null then
                   On_Progress.all (Episode, Metrics);
                end if;
@@ -124,7 +135,7 @@ package body Experiments is
       end loop;
 
       if Mode = Training then
-         Summary.Evaluation := Evaluate_Greedy (Table);
+         Summary.Evaluation := Evaluate_Greedy (Table, Verbose => True);
       end if;
 
       return Summary;
