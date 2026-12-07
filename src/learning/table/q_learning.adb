@@ -28,6 +28,19 @@ package body Q_Learning is
       return Key * 2 + Boolean'Pos (State.Food_Available);
    end State_Key;
 
+   function Key_Space return Positive is 
+      (
+         2 * Survival.Ticks_Per_Day
+         * Hunger_Level_Count
+         * (Food_Capacity + 1)
+         * (Grid.Row_Index'Last - Grid.Row_Index'First + 1)
+         * (Grid.Column_Index'Last - Grid.Column_Index'First + 1)
+         * 2
+      );
+
+   function Size (Table : Q_Table) return Natural is
+      (Natural (Table.Scores.Length));
+
    -- Returns an array of actions values
    -- If there is no key, we return [0, 0, 0, 0, 0, ...] (Based on number of actions)
    -- Otherwise, it returns the values from the existing key
@@ -78,7 +91,8 @@ package body Q_Learning is
    -- Q(s, a) <- Q(s,a) + a[R + y*max(Q(s',a)) - Q(s,a)]
    procedure Update
      (Table : in out Q_Table;
-      Turn  : Experience.Transition)
+      Turn  : Experience.Transition;
+      TD_Error : out Float)
    is
       Key    : constant Natural := State_Key (Turn.Before); -- Get Current State Key
       Values : Action_Values := Values_At (Table, Key); -- Get array of actions values for key
@@ -93,8 +107,8 @@ package body Q_Learning is
          end;
       end if;
 
-      Values (Turn.Choice) := Values (Turn.Choice)
-        + Learning_Rate * (Target - Values (Turn.Choice));
+      TD_Error := Target - Values (Turn.Choice); 
+      Values (Turn.Choice) := Values (Turn.Choice) + Learning_Rate * TD_Error;
 
       Table.Scores.Include (Key, Values);
    end Update;

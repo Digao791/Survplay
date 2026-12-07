@@ -12,11 +12,15 @@ package Q_Learning is
 
    procedure Update
       (Table   : in out Q_Table;
-       Turn    : Experience.Transition);
+       Turn    : Experience.Transition;
+       TD_Error: out Float);
 
    function Get_Value (Table  : Q_Table;
                        State  : Experience.Observation;
                        Choice : Action) return Float;
+
+   function Size (Table : Q_Table) return Natural;
+   function Key_Space return Positive;
 
    private
       type Action_Values is array (Action) of Float;
