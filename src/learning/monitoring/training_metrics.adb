@@ -1,8 +1,10 @@
 package body Training_Metrics is 
 
-
    function Ratio (Numerator, Denominator : Long_Long_Integer) return Float is 
       (if Denominator = 0 then 0.0 else Float (Numerator) / Float (Denominator));
+
+   function Ratio_F (Sum : Long_Float; Count : Long_Long_Integer) return Float is
+      (if Count = 0 then 0.0 else Float (Sum / Long_Float (Count)));
 
    function Pick (Data : Monitor ; Over : Scope) return Counters 
       is (case Over is 
@@ -34,6 +36,19 @@ package body Training_Metrics is
          T.Random_Steps := T.Random_Steps + 1;
       end if;
    end Add_Step;
+
+   procedure Add_Learning (T : in out Counters; Magnitude : Float; Terminal : Boolean)
+   is
+   begin
+      T.Updates := T.Updates + 1;
+      if Terminal then
+         T.Terminal_Updates := T.Terminal_Updates + 1;
+         T.Terminal_Abs_TD_Sum := T.Terminal_Abs_TD_Sum + Long_Float (Magnitude);
+      else
+         T.Abs_TD_Sum := T.Abs_TD_Sum + Long_Float (Magnitude);
+         T.Max_Abs_TD := Float'Max (T.Max_Abs_TD, Magnitude);
+      end if;
+   end Add_Learning;
 
    procedure Record_Episode (Data : in out Monitor; 
       Outcome : Run_Status; 
@@ -68,11 +83,24 @@ package body Training_Metrics is
       G.Last := (Outcome => Outcome, End_Day => End_Day, Reward => Reward);
    end Record_Evaluation;
 
+   procedure Record_Learning (Data : in out Monitor; TD_Error : Float; Terminal : Boolean)
+   is
+      Magnitude : constant Float := abs TD_Error;
+   begin
+      Add_Learning (Data.Total, Magnitude, Terminal);
+      Add_Learning (Data.Interval, Magnitude, Terminal);
+   end Record_Learning;
 
    procedure Reset_Interval (Data : in out Monitor) is 
       begin
+         Data.Interval_Start_Size := Data.Table_Size; 
          Data.Interval := Counters'(others => <>);
       end Reset_Interval;
+
+   procedure Record_Table_Size (Data : in out Monitor; Size : Natural) is
+   begin
+      Data.Table_Size := Size;
+   end Record_Table_Size;
 
    function Episodes (Data : Monitor ; Over : Scope := Overall) return Counter is 
       (Pick (Data, Over).Episodes);
@@ -102,6 +130,26 @@ package body Training_Metrics is
    function Evaluation_Wins (Data : Monitor) return Counter is (Data.Greedy.Wins);
    function First_Evaluation_Win (Data : Monitor) return Natural is (Data.Greedy.First_Win);
    function Last_Evaluation (Data : Monitor) return Evaluation is (Data.Greedy.Last);
-
+   function Table_Size (Data : Monitor) return Natural is (Data.Table_Size);
+   function New_States (Data : Monitor; Over : Scope := Overall) return Natural is
+      (case Over is
+         when Overall => Data.Table_Size,
+         when Recent  => Data.Table_Size - Data.Interval_Start_Size);
+   function New_State_Rate (Data : Monitor; Over : Scope := Overall) return Float is
+      (1000.0 * Ratio (Long_Long_Integer (New_States (Data, Over)),
+                       Pick (Data, Over).Steps));
+   function Updates (Data : Monitor; Over : Scope := Overall) return Counter is
+      (Pick (Data, Over).Updates);
+   function Average_Abs_TD (Data : Monitor; Over : Scope := Overall) return Float is
+      (Ratio_F (Pick (Data, Over).Abs_TD_Sum,
+                Pick (Data, Over).Updates - Pick (Data, Over).Terminal_Updates));
+ 
+   function Average_Terminal_TD
+      (Data : Monitor; Over : Scope := Overall) return Float is
+      (Ratio_F (Pick (Data, Over).Terminal_Abs_TD_Sum,
+                Pick (Data, Over).Terminal_Updates));
+ 
+   function Max_Abs_TD (Data : Monitor; Over : Scope := Overall) return Float is
+      (Pick (Data, Over).Max_Abs_TD);
 
 end Training_Metrics;

@@ -33,7 +33,12 @@ package Training_Metrics is
        Reward : Integer)
    with Pre => Outcome in Dead | Goal_Reached;
 
+   -- Starts a new reporting interval. Overall numbers are not touched
    procedure Reset_Interval (Data : in out Monitor);
+
+   procedure Record_Table_Size (Data : in out Monitor; Size : Natural);
+   procedure Record_Learning 
+      (Data : in out Monitor; TD_Error : Float ; Terminal : Boolean);
 
    function Episodes(Data : Monitor; Over : Scope := Overall) return Counter;
    function Wins  (Data : Monitor; Over : Scope := Overall) return Counter;
@@ -54,6 +59,14 @@ package Training_Metrics is
    function Evaluation_Wins (Data : Monitor) return Counter;
    function First_Evaluation_Win (Data : Monitor) return Natural;
    function Last_Evaluation (Data : Monitor) return Evaluation;
+   function Table_Size(Data : Monitor) return Natural;
+   function New_States (Data : Monitor; Over : Scope := Overall) return Natural;
+   function New_State_Rate (Data : Monitor ; Over : Scope := Overall) return Float;
+   function Updates (Data : Monitor ; Over : Scope := Overall) return Counter;
+   function Average_Abs_TD (Data : Monitor; Over : Scope := Overall) return Float;
+   function Max_Abs_TD (Data : Monitor; Over : Scope := Overall) return Float;
+   function Average_Terminal_TD (Data : Monitor; Over : Scope := Overall) return Float;
+
    private
 
    type Counters is record
@@ -66,6 +79,11 @@ package Training_Metrics is
       Steps : Counter := 0;
       Random_Steps : Counter := 0;
       Action_Visits : Action_Counts := (others => 0);
+      Updates  : Counter := 0;
+      Abs_TD_Sum    : Long_Float := 0.0;       --  ordinary steps only
+      Max_Abs_TD    : Float := 0.0;            --  ordinary steps only
+      Terminal_Updates    : Counter := 0;
+      Terminal_Abs_TD_Sum : Long_Float := 0.0;
    end record;
 
    type Evaluation_Stats is record
@@ -79,6 +97,8 @@ package Training_Metrics is
       Total : Counters;
       Interval : Counters;
       Greedy : Evaluation_Stats;
+      Table_Size  : Natural := 0;
+      Interval_Start_Size : Natural := 0;
    end record;
 
 end Training_Metrics;
