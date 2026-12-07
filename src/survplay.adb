@@ -46,46 +46,27 @@ procedure Survplay is
    procedure Print_Experiment (Experiment : Experiments.Experiment_Mode) is
       Episodes : constant Positive := 1_000;
 
-      procedure Show_Progress
-      (Completed : Positive; Snapshot : Experiments.Results)
-      is
-         Win_Rate : constant Float :=
-         100.0 * Float (Snapshot.Wins) / Float (Completed);
-      begin
-         Put_Line
-         ("Episode" & Positive'Image (Completed)
-            & " | Wins" & Natural'Image (Snapshot.Wins)
-            & " | Win rate" & Float'Image (Win_Rate) & "%");
-      end Show_Progress;
-
       Metrics : Training_Metrics.Monitor;
 
-      Summary  : constant Experiments.Results :=
-         Experiments.Run 
-            (Episodes => Episodes, Seed => 42,
-             Mode => Experiment, 
-             Metrics => Metrics,
-             On_Progress => Show_Progress'Access);
-
-      Mean_End_Day   : constant Float := 
-         Float (Summary.Total_End_Day) / Float (Episodes);
-      Mean_Reward    : constant Float :=
-         Float (Summary.Total_Reward) / Float (Episodes);
+      Summary  : Experiments.Results;
    begin
 
       New_Line;
       Put_Line ("Run in Mode : [ " & Experiment'Image & " ]");
       New_Line;
 
+      Metrics_Display.Display_Interval_Header;
+      Summary := Experiments.Run 
+      (Episodes => Episodes, Seed => 42, 
+               Mode => Experiment, Metrics => Metrics,
+                On_Progress => Metrics_Display.Display_Interval'Access);
+      
+      New_Line;
       Metrics_Display.Display_Metrics (Metrics);
 
       if Experiment in Experiments.Training then
          New_Line;
-         Put_Line ("Greedy evaluation");
-         Put_Line
-         ("Outcome: " & Survival.Run_Status'Image (Summary.Evaluation.Outcome));
-         Put_Line ("Ending day:" & Positive'Image (Summary.Evaluation.End_Day));
-         Put_Line ("Reward:" & Integer'Image (Summary.Evaluation.Reward));
+         Metrics_Display.Display_Evaluation_Metrics (Metrics);
       end if;
 
    end Print_Experiment;
