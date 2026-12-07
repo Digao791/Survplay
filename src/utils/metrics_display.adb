@@ -73,10 +73,35 @@ package body Metrics_Display is
       Put_Line ("========================================");
    end Display_Steps_Metrics;
 
+   procedure Display_Evaluation_Metrics (Metrics : Monitor) is 
+   begin
+      if Evaluations (Metrics) = 0 then 
+         return; -- random baseline
+      end if;
+
+      Put_Line ("========== GREEDY EVALUATIONS ============");
+      Put_Line ("Evaluations:" & Counter'Image (Evaluations (Metrics))
+                & " | Wins:" & Counter'Image (Evaluation_Wins (Metrics)));
+      if First_Evaluation_Win (Metrics) = 0 then
+         Put_Line ("First greedy win: none");
+      else
+         Put_Line ("First greedy win: after episode"
+                   & Natural'Image (First_Evaluation_Win (Metrics)));
+      end if;
+      Put_Line ("==========================================");
+   end Display_Evaluation_Metrics;
+
+   function Verdict (E : Evaluation) return String is 
+      (case E.Outcome is 
+         when Goal_Reached => "WIN",
+         when Dead         => "DEAD",
+         When Running      => "-");
+
    procedure Display_Interval_Header is
    begin
       Put_Line ("Episodes      | Wins | Win rate | Avg day | Avg reward"
-                              & " | Random |  Wait |  Move |   Eat");
+                              & " | Random |  Wait |  Move |   Eat"
+                              & " | Greedy | G.day | G.reward");
    end Display_Interval_Header;
 
    procedure Display_Interval (Completed : Positive; Metrics : Monitor) 
@@ -90,6 +115,7 @@ package body Metrics_Display is
          Action_Share (Data => Metrics, Choice => Survival.Move_South, Over => Recent) +
          Action_Share (Data => Metrics, Choice => Survival.Move_West, Over => Recent) +
          Action_Share (Data => Metrics, Choice => Survival.Move_East, Over => Recent);
+      G : constant Evaluation := Last_Evaluation (Metrics);
    begin
       Put_Line
         (Int (First, 5) & " -" & Int (Long_Long_Integer (Completed), 5)
@@ -100,6 +126,11 @@ package body Metrics_Display is
          & " | " & Num (Random_Choice_Rate (Metrics, Recent), 5) & "%"
          & " | " & Num (Action_Share (Metrics, Wait, Recent), 4) & "%"
          & " | " & Num (Moves, 4) & "%"
-         & " | " & Num (Action_Share (Metrics, Eat, Recent), 3) & "%");
+         & " | " & Num (Action_Share (Metrics, Eat, Recent), 3) & "%"
+         & " | " & Ada.Strings.Fixed.Tail (Verdict (G), 6)
+         & " | " & (if G.Outcome = Running then Ada.Strings.Fixed.Tail ("-", 5)
+                    else Int (Long_Long_Integer (G.End_Day), 5))
+         & " | " & (if G.Outcome = Running then Ada.Strings.Fixed.Tail ("-", 8)
+                    else Int (Long_Long_Integer (G.Reward), 8)));
    end Display_Interval;
 end Metrics_Display;
