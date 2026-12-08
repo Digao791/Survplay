@@ -10,12 +10,11 @@ on:
     branches:
       - main
 
-
 permissions:
   contents: read
 
 jobs:
-  build:
+  build-and-test:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -24,6 +23,24 @@ jobs:
       - name: Setup Alire
         uses: alire-project/setup-alire@v6
 
+      - name: Prepare Reports Directory
+        run: mkdir -p reports/backend
+
       - name: Build
         run: |
-          alr build --release
+          set -o pipefail
+          alr -n build 2>&1 | tee reports/backend/build.log
+
+      - name: Test
+        working-directory: tests
+        run: |
+          set -o pipefail
+          alr -n build 2>&1 | tee ../reports/backend/tests.log
+
+      - name: Upload Backend Reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-reports
+          path: reports/backend
+          retention-days: 14
