@@ -1,2 +1,5 @@
-matplot
 numpy
+matplotlib
+pandas
+jupyterlab
+ipykernel
