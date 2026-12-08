@@ -11,7 +11,6 @@ with Training_Metrics;
 with Game_Config;
 with Csv_Export;
 
-
 procedure Survplay is
    use type Survival.Run_Status;
    use type Experiments.Experiment_Mode;
