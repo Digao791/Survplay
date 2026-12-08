@@ -161,9 +161,9 @@ Each episode starts from the initial game state while a single Q-table carries
 information across episodes. During training, the random exploration rate
 decreases linearly from 0.2 to 0.005:
 
-\[
+```math
 Q(s,a) \leftarrow Q(s,a) + \alpha [R + \gamma \max_{a'}Q(s',a') - Q(s,a)]
-\]
+```
 
 The implementation uses a learning rate of 0.1 and a discount factor of 0.99.
 Terminal transitions use the reward directly instead of bootstrapping from
