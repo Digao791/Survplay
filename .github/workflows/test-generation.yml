@@ -1,0 +1,38 @@
+name: Test Generator Agent
+
+on:
+  push:
+    branches:
+      - feature/test-generation-agent
+  workflow_dispatch:
+  schedule:
+    - cron: "0 3 * * 0"
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: test-generator-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  test-generation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    env:
+      COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_GITHUB_TOKEN }}
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # Execution environment
+      - name: Setup Alire
+        uses: alire-project/setup-alire@v6
+
+      # Agent (testing the PR branch)
+      - uses: Digao791/AI-Agents/.github/actions/test-generation@feature/improvedTestGeneratorAgent
