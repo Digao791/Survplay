@@ -1,14 +1,9 @@
 name: Test Generator Agent
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - 'src/**'
   workflow_dispatch:
   schedule:
-    - cron: "0 3 * * 0"
+    - cron: "30 23 * * 0"
 
 permissions:
   contents: write
