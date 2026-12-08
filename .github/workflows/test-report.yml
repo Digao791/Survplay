@@ -6,7 +6,7 @@ name: Test Reporter Agent
 on:
   workflow_dispatch:
   push:
-    branches: [feature/testReporter]
+    branches: [main]
 
 permissions:
   contents: read
@@ -34,7 +34,7 @@ jobs:
 
       # Agent
       - id: report
-        uses: Digao791/AI-Agents/.github/actions/test-report@feature/testReporter
+        uses: Digao791/AI-Agents/.github/actions/test-report@main
         with:
           # Optional: uncomment when the tests crate is instrumented with gnatcov.
           # coverage-command: gnatcov coverage --level=stmt --annotate=cobertura -o coverage.xml ...
