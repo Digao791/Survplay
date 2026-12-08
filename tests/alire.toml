@@ -1,0 +1,11 @@
+name = "survplay_tests"
+description = "Automated tests for survplay"
+version = "0.1.0-dev"
+executables = ["survplay_tests"]
+
+[[depends-on]]
+aunit = "*"
+survplay = "*"
+
+[[pins]]
+survplay = { path = ".." }
