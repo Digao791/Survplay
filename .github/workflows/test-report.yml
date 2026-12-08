@@ -1,9 +1,12 @@
 name: Test Reporter Agent
 
+# Publishes the report to GitHub Pages.
+# Requires Settings > Pages > Build and deployment > Source: "GitHub Actions".
+
 on:
   workflow_dispatch:
   push:
-    branches: [feature/testReporter]
+    branches: [main]
 
 permissions:
   contents: read
@@ -30,9 +33,42 @@ jobs:
         uses: alire-project/setup-alire@v6
 
       # Agent
-      - uses: Digao791/AI-Agents/.github/actions/test-report@feature/testReporter
+      - id: report
+        uses: Digao791/AI-Agents/.github/actions/test-report@main
         with:
           # Optional: uncomment when the tests crate is instrumented with gnatcov.
           # coverage-command: gnatcov coverage --level=stmt --annotate=cobertura -o coverage.xml ...
           # coverage-file: tests/coverage.xml
           coverage-target: '80'
+
+      # Package the site for the deploy job.
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: ${{ steps.report.outputs.pages-dir }}
+
+  publish:
+    needs: test-report
+    runs-on: ubuntu-latest
+
+    # Only this job gets permission to deploy.
+    permissions:
+      pages: write
+      id-token: write
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
+
+      - name: Add report link to summary
+        env:
+          PAGE_URL: ${{ steps.deploy.outputs.page_url }}
+        run: |
+          {
+            echo "## 📋 Test report"
+            echo ""
+            echo "Open the report: [$PAGE_URL]($PAGE_URL)"
+          } >> "$GITHUB_STEP_SUMMARY"
