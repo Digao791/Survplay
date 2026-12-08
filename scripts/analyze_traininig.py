@@ -88,6 +88,19 @@ def show(table):
             f" {cell(t['td_avg'], '{:6.3f}'):>6} |"
             f" {cell(t['td_end'], '{:6.1f}'):>6}")
 
+def save(table, path):
+    columns = ["first", "last", "wins", "win_rate_pct", "avg_day", "avg_reward",
+               "random_pct", "wait_pct", "move_pct", "eat_pct",
+               "table_states", "new_per_1k", "td_avg", "td_end"]
+    with open(path, 'w', newline="") as handle:
+        writer = csv.writer(handle, lineterminator='\n')
+        writer.writerow(columns)
+        for t in table:
+            writer.writerow(["" if t[c] is None else    
+                    round(t[c], 4) if isinstance(t[c], float)
+                     else t[c] for c in columns])
+            
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("csv", type=Path, help="CSV with List of Episodes.")
@@ -99,6 +112,10 @@ def main():
     rows = load(args.csv)
     table = intervals(rows, args.window)
     show(table)
+
+    stem = args.csv.with_suffix("")
+    save(table, Path(f"{stem}_intervals.csv"))
+    print(f"table : {stem}_intervals.csv")
 
 if __name__ == "__main__":
     main()
