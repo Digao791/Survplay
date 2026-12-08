@@ -4,3 +4,8 @@
 /config/
 /results/
 /.venv/
+
+/tests/bin
+/tests/obj
+/tests/alire
+/tests/config
