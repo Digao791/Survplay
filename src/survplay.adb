@@ -9,7 +9,7 @@ with Experiments;
 with Grid;
 with Training_Metrics;
 with Game_Config;
-with CSV_Export;
+with Csv_Export;
 
 
 procedure Survplay is
@@ -71,7 +71,8 @@ procedure Survplay is
       Put_Line (Ada.Command_Line.Argument_Count'Image);
 
       if Export_Csv then
-         CSV_Export.Write_File (Csv_Name);
+         Csv_Export.Experiment := Experiment;
+         CSV_Export.Write_File (File_Name => Csv_Name);
       end if;
 
       Metrics_Display.Display_Interval_Header;

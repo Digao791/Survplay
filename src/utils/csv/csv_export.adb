@@ -51,7 +51,7 @@ package body Csv_Export is
          New_Line (Csv);
       end Write_Episode;
 
-   procedure Write_File (File_Name : String; Experiment : Experiments.Experiment_Mode) 
+   procedure Write_File (File_Name : String)
    is
    begin
       begin
