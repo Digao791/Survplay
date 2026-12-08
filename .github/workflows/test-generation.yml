@@ -21,9 +21,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
 
-    env:
-      COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_GITHUB_TOKEN }}
-
     steps:
       - uses: actions/checkout@v4
         with:
@@ -35,4 +32,7 @@ jobs:
         uses: alire-project/setup-alire@v6
 
       # Agent (testing the PR branch)
-      - uses: Digao791/AI-Agents/.github/workflows/test-generation@feature/improvedTestGeneratorAgent
+      - name: Calling Test Generator Agent
+        uses: Digao791/AI-Agents/.github/actions/test-generation@feature/improvedTestGeneratorAgent
+        with:
+          copilot-token: ${{ secrets.COPILOT_GITHUB_TOKEN }}
