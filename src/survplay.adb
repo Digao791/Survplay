@@ -11,6 +11,7 @@ with Grid;
 with Training_Metrics;
 with Game_Config;
 with Csv_Export;
+with Watch_Mode;
 
 procedure Survplay is
    use type Survival.Run_Status;
@@ -107,8 +108,10 @@ begin
       Print_Experiment (Experiments.Random_Baseline);
    elsif Mode = "--train" then
       Print_Experiment (Experiments.Training);
+   elsif Mode = "--watch" then
+      Watch_Mode.Run;
    else
-      Put_Line (Standard_Error, "Usage: survplay [--manual | --random | --train [--csv]]");
+      Put_Line (Standard_Error, "Usage: survplay [--manual | --random | --train [--csv] | --watch]");
       Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Failure);
    end if;
 
