@@ -20,24 +20,24 @@ package body Player is
       Last  : Natural;
    begin
       loop
-      Put_Line ("[w] Wait | [e] Eat > ");
-      Put_Line ("[a] East | [s] South | [d] North | [f] West ");
+      Put_Line ("[r] Wait | [e] Eat > ");
+      Put_Line ("[d] East | [s] South | [w] North | [a] West ");
       Flush;
 
       declare
          Input : constant String := Get_Line;
       begin
-         if Input = "w" then
+         if Input = "r" then
             return Wait;
          elsif Input = "e" then
             return Eat;
-         elsif Input = "a" then
+         elsif Input = "d" then
             return Move_East;
          elsif Input = "s" then
             return Move_South;
-         elsif Input = "d" then
+         elsif Input = "w" then
             return Move_North;
-         elsif Input = "f" then
+         elsif Input = "a" then
             return Move_West;
          end if;
       end;
