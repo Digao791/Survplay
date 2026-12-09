@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Survplay</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Nunito+Sans:wght@400;700&display=swap" rel="stylesheet">
+<link rel="icon" href="assets/favicon.png">
+<link rel="stylesheet" href="css/style.css">
+<script type="module" src="js/main.js"></script>
+</head>
+<body>
+<header class="top">
+  <h1 class="px">Survplay</h1>
+  <p class="conn" id="conn" data-state="connecting">Connecting to the bridge…</p>
+</header>
+
+<main class="game">
+  <section class="screen" id="screen" aria-label="Game map">
+    <canvas id="world" aria-label="Map with the player"></canvas>
+    <div class="banner px" id="banner" hidden></div>
+    <p class="waiting" id="waiting">Waiting for the map…</p>
+  </section>
+
+  <aside class="hud">
+    <div class="card">
+      <div class="row">
+        <span class="px big"><canvas class="icon" data-sprite="icon_sun" id="dayIcon"></canvas><span id="day">Day 1</span></span>
+        <span class="px" id="clock">00:00</span>
+      </div>
+      <div class="row sub">
+        <span class="lbl">Episode <b class="px" id="episode">-</b></span>
+        <span class="lbl">goal: 100 days</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <span class="lbl"><canvas class="icon" data-sprite="icon_hunger"></canvas>Hunger</span>
+        <span class="px" id="hungerText">0 / 100</span>
+      </div>
+      <div class="bar"><i id="hungerBar"></i></div>
+      <div class="row sub">
+        <span class="lbl"><canvas class="icon" data-sprite="icon_food"></canvas>Rations in the backpack</span>
+        <span class="px" id="foodText">0</span>
+      </div>
+      <div class="pips" id="pips"></div>
+    </div>
+
+    <div class="card">
+      <div class="lbl">The player is</div>
+      <div class="px doing" id="doing">-</div>
+      <div class="why"><canvas class="icon" data-sprite="icon_table" id="whyIcon"></canvas><span id="why">-</span></div>
+    </div>
+
+    <div class="stats">
+      <div class="card"><div class="lbl"><canvas class="icon" data-sprite="icon_trophy"></canvas>Best day</div><div class="px" id="best">0</div></div>
+      <div class="card"><div class="lbl">Avg (last 10)</div><div class="px" id="avg">0</div></div>
+      <div class="card"><div class="lbl">Wins</div><div class="px" id="wins">0</div></div>
+      <div class="card"><div class="lbl"><canvas class="icon" data-sprite="icon_skull"></canvas>Deaths</div><div class="px" id="deaths">0</div></div>
+      <div class="card"><div class="lbl"><canvas class="icon" data-sprite="icon_dice"></canvas>Exploration ε</div><div class="px" id="epsilon">-</div></div>
+      <div class="card"><div class="lbl">Last reward</div><div class="px" id="reward">-</div></div>
+    </div>
+
+    <div class="card">
+      <div class="row"><span class="lbl">Days survived per episode</span><span class="lbl" id="chartNote"></span></div>
+      <div class="fig"><svg id="chart" role="img" aria-label="Days survived in the latest episodes"></svg></div>
+    </div>
+
+    <div class="ctrl" role="group" aria-label="Speed (keys: space, 1 to 4)">
+      <button data-speed="pause"  title="Pause (space)"><canvas class="icon" data-sprite="btn_pause"></canvas>Pause</button>
+      <button data-speed="slow"   title="Slow (1)"><canvas class="icon" data-sprite="btn_slow"></canvas>Slow</button>
+      <button data-speed="normal" title="Normal (2)"><canvas class="icon" data-sprite="btn_normal"></canvas>Normal</button>
+      <button data-speed="fast"   title="Fast (3)"><canvas class="icon" data-sprite="btn_fast"></canvas>Fast</button>
+      <button data-speed="turbo"  title="Turbo (4)"><canvas class="icon" data-sprite="btn_turbo"></canvas>Turbo</button>
+    </div>
+  </aside>
+</main>
+</body>
+</html>

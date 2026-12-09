@@ -15,6 +15,7 @@ python3 bridge/bridge.py            # then open http://127.0.0.1:8080
 | `--host` | `127.0.0.1` | use `0.0.0.0` inside Docker |
 | `--port` | `8080` | |
 | `--speed` | `normal` | starting speed |
+| `--static` | `frontend/` | folder served at `/`; `bridge/static` is the plain test page |
 
 ## Endpoints
 
@@ -23,7 +24,7 @@ python3 bridge/bridge.py            # then open http://127.0.0.1:8080
 | GET | `/events` | SSE stream. Each event is `data: <one JSON message>` |
 | GET | `/state` | `{"speed": "normal", "running": true, "clients": 1}` |
 | POST | `/control` | body `{"speed": "pause"}`; replies `{"speed": "pause"}`, or 400 |
-| GET | anything else | static files from `bridge/static/` (`index.html` is a test page) |
+| GET | anything else | static files from `frontend/` (the game screen, see [frontend.md](frontend.md)) |
 
 ## Speeds
 
@@ -35,7 +36,7 @@ python3 bridge/bridge.py            # then open http://127.0.0.1:8080
 | `fast` | 64 |
 | `turbo` | unthrottled; at most 30 `step` messages/s reach the browser, the rest are dropped |
 
-Only `step` messages are paced or dropped. `map`, `episode` and `done` are always delivered.
+Only `step` messages are paced or dropped. `map`, `episode`, `done` and the `step` that ends an episode (`status` other than `RUNNING`) are always delivered.
 
 ## Messages
 

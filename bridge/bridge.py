@@ -13,7 +13,7 @@ Endpoints:
     GET  /events    SSE stream, one `data:` event per JSON message
     GET  /state     {"speed": "...", "running": true/false}
     POST /control   body {"speed": "pause|slow|normal|fast|turbo"}
-    GET  /          files from bridge/static/ (index.html is the test page)
+    GET  /          files from frontend/ (the game screen); --static changes it
 """
 
 import argparse
@@ -35,7 +35,8 @@ SPEEDS = {"pause": 0, "slow": 4, "normal": 16, "fast": 64, "turbo": None}
 
 # In turbo, Ada produces hundreds of thousands of steps per second. No
 # browser can draw that, so we forward at most this many steps per second
-# (the latest one) and drop the rest. map/episode/done are never dropped.
+# and drop the rest. map/episode/done, and the step that ends an episode,
+# are never dropped.
 TURBO_FPS = 30
 
 # How many messages may pile up for one browser before we give up on it.
@@ -44,7 +45,9 @@ CLIENT_QUEUE_SIZE = 2000
 # An SSE comment sent when nothing happens, so proxies keep the connection.
 HEARTBEAT_SECONDS = 15
 
-STATIC_DIR = Path(__file__).resolve().parent / "static"
+# The game screen. bridge/static/ still holds the plain test page:
+#     python3 bridge/bridge.py --static bridge/static
+STATIC_DIR = Path(__file__).resolve().parent.parent / "frontend"
 
 
 def log(message):
@@ -170,13 +173,17 @@ class Feed(threading.Thread):
             if not line:
                 continue
             try:
-                kind = json.loads(line).get("type")
+                message = json.loads(line)
+                kind = message.get("type")
             except (ValueError, AttributeError):
                 log("ignored a line that is not JSON: " + line[:80])
                 continue
 
             if kind == "step":
-                if self._wait_for_turn() == "turbo":
+                # The last step of an episode (death or goal) is never dropped,
+                # so the screen always shows how each episode ended.
+                last_of_episode = message.get("status") != "RUNNING"
+                if self._wait_for_turn() == "turbo" and not last_of_episode:
                     now = time.monotonic()
                     if now - last_turbo_send < 1.0 / TURBO_FPS:
                         continue                       # drop this frame
@@ -209,7 +216,7 @@ class Handler(SimpleHTTPRequestHandler):
                             "running": self.feed.running,
                             "clients": self.hub.count()})
         else:
-            super().do_GET()           # static/index.html and friends
+            super().do_GET()           # frontend/index.html and friends
 
     def do_POST(self):
         if self.path.split("?", 1)[0] != "/control":
@@ -274,14 +281,18 @@ def main():
                         help="use 0.0.0.0 inside Docker")
     parser.add_argument("--port", type=int, default=8080)
     parser.add_argument("--speed", default="normal", choices=SPEEDS)
+    parser.add_argument("--static", default=str(STATIC_DIR),
+                        help="folder served at / (default: frontend/)")
     args = parser.parse_args()
+    if not Path(args.static, "index.html").is_file():
+        parser.error("no index.html in " + args.static)
 
     hub = Hub()
     feed = Feed(shlex.split(args.cmd), hub, args.speed)
     Handler.hub = hub
     Handler.feed = feed
 
-    handler = partial(Handler, directory=str(STATIC_DIR))
+    handler = partial(Handler, directory=args.static)
     server = ThreadingHTTPServer((args.host, args.port), handler)
     server.daemon_threads = True
 
