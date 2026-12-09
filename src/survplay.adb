@@ -2,6 +2,7 @@ with Ada.Characters;
 with Ada.Characters.Handling;
 with Ada.Text_IO; use Ada.Text_IO;
 with Ada.Command_Line;
+with Ada.Strings.Fixed;
 with Metrics_Display;
 with Player;
 with Survival;
@@ -59,7 +60,8 @@ procedure Survplay is
       Csv_Name : constant String :=
          Game_Config.Results_Directory & "/"
          & Ada.Characters.Handling.To_Lower (Experiment'Image)
-         & "_seed" & Game_Config.Seed'Image & ".csv";
+         & "_seed" & Ada.Strings.Fixed.Trim 
+         (Game_Config.Seed'Image, Ada.Strings.Left) & ".csv";
       Exported : Boolean := False;
    begin
 
