@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Survplay bridge test</title>
+<style>
+  body { font: 14px system-ui, sans-serif; margin: 2rem; max-width: 46rem; }
+  button[aria-pressed="true"] { font-weight: bold; outline: 2px solid; }
+  pre { background: #f4f4f4; padding: .5rem; white-space: pre; }
+  #log { height: 12rem; overflow: auto; }
+</style>
+</head>
+<body>
+<h1>Survplay bridge test</h1>
+<p>Temporary page (step 3 replaces it with the canvas UI).
+   Connection: <b id="conn">connecting…</b></p>
+
+<p id="speeds">
+  <button data-speed="pause">Pause</button>
+  <button data-speed="slow">Slow</button>
+  <button data-speed="normal">Normal</button>
+  <button data-speed="fast">Fast</button>
+  <button data-speed="turbo">Turbo</button>
+</p>
+
+<h2>Board</h2>
+<pre id="board">waiting for the map…</pre>
+<pre id="status"></pre>
+
+<h2>Episodes</h2>
+<pre id="log"></pre>
+
+<script>
+let rows = null;
+const $ = (id) => document.getElementById(id);
+
+function drawBoard(step) {
+  if (!rows) return;
+  const grid = rows.map((line) => line.split(""));
+  if (step) {
+    if (!step.map_food) grid.forEach((r) => r.forEach((c, i) => { if (c === "F") r[i] = "."; }));
+    grid[step.row - 1][step.col - 1] = "@";          // row/col are 1-based
+  }
+  $("board").textContent = grid.map((r) => r.join(" ")).join("\n");
+}
+
+function showSpeed(speed) {
+  document.querySelectorAll("[data-speed]").forEach((b) =>
+    b.setAttribute("aria-pressed", b.dataset.speed === speed));
+}
+
+const source = new EventSource("/events");
+source.onopen = () => { $("conn").textContent = "open"; };
+source.onerror = () => { $("conn").textContent = "lost (the browser retries)"; };
+source.onmessage = (event) => {
+  const msg = JSON.parse(event.data);
+  switch (msg.type) {
+    case "map":
+      rows = msg.rows; drawBoard(null); break;
+    case "step":
+      drawBoard(msg);
+      $("status").textContent =
+        `episode ${msg.episode}  day ${msg.day}  ${String(msg.tick).padStart(2, "0")}:00  ` +
+        `hunger ${msg.hunger}  food ${msg.food}  ${msg.action}` +
+        (msg.exploring ? " (random)" : "") + `  ε ${msg.epsilon}`;
+      break;
+    case "episode":
+      $("log").textContent =
+        `#${msg.episode} ${msg.outcome} on day ${msg.end_day}, reward ${msg.reward}\n` +
+        $("log").textContent;
+      break;
+    case "control":
+      showSpeed(msg.speed); break;
+    case "done":
+      $("log").textContent = `training done (${msg.episodes} episodes)\n` + $("log").textContent;
+      break;
+    case "exit":
+      $("conn").textContent = `program exited (code ${msg.code})`;
+      source.close();
+      break;
+  }
+};
+
+document.querySelectorAll("[data-speed]").forEach((button) =>
+  button.addEventListener("click", () =>
+    fetch("/control", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ speed: button.dataset.speed }),
+    })));
+</script>
+</body>
+</html>
