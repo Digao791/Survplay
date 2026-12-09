@@ -1,4 +1,5 @@
 with Survival;
+with Experience;
 with Training_Metrics;
 package Experiments is
 
@@ -29,11 +30,20 @@ package Experiments is
       End_Abs_Td : Float;     -- |TD| of the final update
    end record;
 
+   -- One decision of an episode, sent to On_Step (used by --watch)
+   type Step_Report is record
+      Episode   : Positive;
+      Epsilon   : Float; -- 1.0 in random baseline
+      Turn      : Experience.Transition;
+      Exploring : Boolean; -- True when the action was random
+   end record;
+
    function Run 
       (Episodes : Positive; Seed : Integer; Mode : Experiment_Mode;
          Metrics : in out Training_Metrics.Monitor;
          On_Episode  : access procedure (Report : Episode_Report):= null;
          On_Progress : access procedure 
-            (Completed : Positive; Metrics : Training_Metrics.Monitor) := null) return Results;
+            (Completed : Positive; Metrics : Training_Metrics.Monitor) := null;
+         On_Step     : access procedure (Report : Step_Report) := null) return Results;
 
 end Experiments;

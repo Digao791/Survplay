@@ -2,6 +2,7 @@ with Ada.Characters;
 with Ada.Characters.Handling;
 with Ada.Text_IO; use Ada.Text_IO;
 with Ada.Command_Line;
+with Ada.Strings.Fixed;
 with Metrics_Display;
 with Player;
 with Survival;
@@ -10,6 +11,7 @@ with Grid;
 with Training_Metrics;
 with Game_Config;
 with Csv_Export;
+with Watch_Mode;
 
 procedure Survplay is
    use type Survival.Run_Status;
@@ -59,7 +61,8 @@ procedure Survplay is
       Csv_Name : constant String :=
          Game_Config.Results_Directory & "/"
          & Ada.Characters.Handling.To_Lower (Experiment'Image)
-         & "_seed" & Game_Config.Seed'Image & ".csv";
+         & "_seed" & Ada.Strings.Fixed.Trim 
+         (Game_Config.Seed'Image, Ada.Strings.Left) & ".csv";
       Exported : Boolean := False;
    begin
 
@@ -105,8 +108,10 @@ begin
       Print_Experiment (Experiments.Random_Baseline);
    elsif Mode = "--train" then
       Print_Experiment (Experiments.Training);
+   elsif Mode = "--watch" then
+      Watch_Mode.Run;
    else
-      Put_Line (Standard_Error, "Usage: survplay [--manual | --random | --train [--csv]]");
+      Put_Line (Standard_Error, "Usage: survplay [--manual | --random | --train [--csv] | --watch]");
       Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Failure);
    end if;
 

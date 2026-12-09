@@ -2,7 +2,6 @@ with Ada.Numerics;
 with Ada.Numerics.Discrete_Random;
 with Ada.Text_IO;
 with Survival; use Survival;
-with Experience;
 with Ada.Numerics.Float_Random;
 with Q_Learning;
 with Game_Config;
@@ -36,7 +35,8 @@ package body Experiments is
                and then Turn.Before.Tick = Survival.Day_Tick'Last
             then
                Ada.Text_IO.Put_Line
-               ("Day" & Positive'Image (Turn.Before.Day)
+               (Ada.Text_IO.Standard_Error,
+                "Day" & Positive'Image (Turn.Before.Day)
                   & " | Tick" & Survival.Day_Tick'Image (Turn.Before.Tick)
                   & " | Chosen: " & Survival.Action'Image (Turn.Choice)
                   & " | Q(Eat):" & Float'Image
@@ -72,7 +72,8 @@ package body Experiments is
          Metrics : in out Training_Metrics.Monitor;
          On_Episode  : access procedure (Report : Episode_Report) := null;
          On_Progress : access procedure 
-            (Completed : Positive; Metrics : Training_Metrics.Monitor) := null) return Results 
+            (Completed : Positive; Metrics : Training_Metrics.Monitor) := null;
+         On_Step     : access procedure (Report : Step_Report) := null) return Results 
    is
       Generator : Random_Actions.Generator;
       Summary   : Results;
@@ -133,6 +134,14 @@ package body Experiments is
                   Tally (Choice) := Tally (Choice) + 1;
                   if Exploring then
                      Random_Steps := Random_Steps + 1;
+                  end if;
+
+                  if On_Step /= null then
+                     On_Step.all
+                        ((Episode   => Episode,
+                          Epsilon   => (if Mode = Training then Epsilon else 1.0),
+                          Turn      => Turn,
+                          Exploring => Exploring));
                   end if;
                end;
             end loop;
