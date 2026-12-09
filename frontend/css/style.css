@@ -1,0 +1,70 @@
+/* Survplay frontend. Colours follow the mock-up in visao-final.html. */
+:root {
+  color-scheme: dark;
+  --bg: #0f1a14; --panel: #17281f; --edge: #2a4234; --ink: #e9f1e4; --muted: #a3b8a8;
+  --grass: #4f8a3c; --leaf: #7cc35a; --red: #e5533d; --amber: #f2b33d; --berry: #d94a6a; --sky: #8fd3ff;
+}
+* { box-sizing: border-box; min-width: 0; }
+html, body { background: var(--bg); }
+body { margin: 0; color: var(--ink); font: 16px/1.5 "Nunito Sans", system-ui, sans-serif; padding: 16px max(3vw, 12px) 32px; }
+.px { font-family: "Pixelify Sans", "Nunito Sans", monospace; font-weight: 700; }
+
+.top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; max-width: 1240px; margin: 0 auto 12px; flex-wrap: wrap; }
+h1 { font-size: 34px; margin: 0; }
+.conn { margin: 0; color: var(--muted); font-size: 14px; }
+.conn::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; background: var(--amber); }
+.conn[data-state="open"]::before { background: var(--leaf); }
+.conn[data-state="lost"]::before, .conn[data-state="exit"]::before { background: var(--red); }
+
+.game { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 18px; max-width: 1240px; margin: 0 auto;
+        background: #0a120d; border: 2px solid var(--edge); border-radius: 18px; padding: 18px; }
+
+/* The canvas keeps its native size (16 px per tile); main.js scales it by a whole number. */
+.screen { position: relative; display: grid; place-items: center; aspect-ratio: 1 / 1; border-radius: 10px; overflow: hidden; background: #24452a; }
+.screen canvas { image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
+.waiting { position: absolute; margin: 0; color: var(--muted); }
+.banner { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: rgba(10, 18, 13, .88);
+          border: 2px solid var(--edge); border-radius: 10px; padding: 12px 18px; font-size: 22px; text-align: center; white-space: nowrap; }
+.banner[hidden] { display: none; }
+
+.hud { display: flex; flex-direction: column; gap: 12px; }
+.card { background: var(--panel); border: 1px solid var(--edge); border-radius: 12px; padding: 12px 14px; }
+.row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.sub { margin-top: 6px; }
+.lbl { color: var(--muted); font-size: 14px; display: inline-flex; align-items: center; gap: 5px; }
+.big { font-size: 30px; line-height: 1; display: inline-flex; align-items: center; }
+.big .icon { width: 32px; height: 32px; }
+
+/* Sprite icons: a canvas painted by sprites.js, drawn at 2x. */
+canvas.icon { width: 24px; height: 24px; margin-right: 2px; image-rendering: pixelated; flex: none; }
+
+.bar { height: 16px; background: #0b140f; border-radius: 6px; overflow: hidden; margin-top: 6px; border: 1px solid var(--edge); }
+.bar i { display: block; height: 100%; width: 0; background: var(--leaf); transition: width .2s; }
+.pips { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 6px; }
+.pips b { width: 9px; height: 12px; border-radius: 2px; background: #25382c; }
+.pips b.on { background: var(--berry); }
+
+.doing { font-size: 22px; }
+.why { color: var(--muted); font-size: 14px; display: flex; align-items: center; }
+
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.stats .card { padding: 10px 12px; }
+.stats .px { font-size: 24px; white-space: nowrap; }
+.stats .icon { width: 20px; height: 20px; margin-right: 4px; }
+
+.fig { position: relative; height: 120px; }
+.fig svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+.ctrl { display: flex; flex-wrap: wrap; gap: 8px; }
+button { display: inline-flex; align-items: center; font: 700 15px "Nunito Sans", sans-serif; color: var(--ink); background: var(--panel);
+         border: 1px solid var(--edge); border-radius: 10px; min-height: 44px; padding: 0 12px 0 8px; cursor: pointer; }
+button:hover { border-color: var(--leaf); }
+button:focus-visible { outline: 3px solid var(--sky); outline-offset: 2px; }
+button[aria-pressed="true"] { background: var(--grass); border-color: var(--leaf); }
+button .icon { width: 24px; height: 24px; margin-right: 4px; }
+
+@media (max-width: 760px) {
+  .game { grid-template-columns: minmax(0, 1fr); padding: 10px; }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) { .bar i { transition: none; } }

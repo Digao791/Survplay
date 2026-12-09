@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Survplay sprites</title>
+<link rel="icon" href="assets/favicon.png">
+<link rel="stylesheet" href="css/style.css">
+<style>
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 14px; max-width: 1240px; margin: 0 auto 24px; }
+  figure { margin: 0; text-align: center; }
+  figure canvas { width: 96px; height: 96px; image-rendering: pixelated; background: #24452a; border-radius: 8px; }
+  figure.ui canvas { background: var(--panel); }
+  figcaption { color: var(--muted); font: 13px ui-monospace, Menlo, monospace; overflow-wrap: anywhere; }
+  h2 { max-width: 1240px; margin: 18px auto 10px; font-size: 22px; }
+  p { max-width: 1240px; margin: 0 auto; color: var(--muted); }
+</style>
+</head>
+<body>
+<header class="top"><h1 class="px">Sprites</h1></header>
+<p>Every sprite in <code>assets/sprites.png</code>, by name. Edit <code>art/sprites.txt</code>,
+   run <code>python3 frontend/tools/build_sprites.py</code> and reload.</p>
+<h2 class="px">Animations</h2>
+<div class="grid" id="animations"></div>
+<h2 class="px">All sprites</h2>
+<div class="grid" id="all"></div>
+
+<script type="module">
+import { Atlas, ANIMATIONS } from "./js/sprites.js";
+
+const atlas = await Atlas.load("assets/sprites.json");
+
+function figure(parent, name, ui) {
+  const fig = document.createElement("figure");
+  if (ui) fig.className = "ui";
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = atlas.size;
+  fig.append(canvas, Object.assign(document.createElement("figcaption"), { textContent: name }));
+  parent.append(fig);
+  return canvas.getContext("2d");
+}
+
+for (const name of Object.keys(atlas.frames)) {
+  const ctx = figure(document.getElementById("all"), name, /^(icon|btn)_/.test(name));
+  if (!/^(grass|icon|btn)/.test(name)) atlas.draw(ctx, "grass_0", 0, 0);
+  atlas.draw(ctx, name, 0, 0);
+}
+
+const players = Object.keys(ANIMATIONS).map((name) => ({ name, ctx: figure(document.getElementById("animations"), name) }));
+function play(now) {
+  const t = now / 1000;
+  for (const { name, ctx } of players) {
+    ctx.clearRect(0, 0, atlas.size, atlas.size);
+    atlas.draw(ctx, "grass_0", 0, 0);
+    const sprite = ANIMATIONS[name].durations ? atlas.frameAt(name, t) : atlas.frameAtProgress(name, (t * 1.5) % 1);
+    atlas.draw(ctx, sprite, 0, 0);
+  }
+  requestAnimationFrame(play);
+}
+requestAnimationFrame(play);
+</script>
+</body>
+</html>
