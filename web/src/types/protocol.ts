@@ -15,3 +15,7 @@ export interface ControlMessage { type: "control"; speed: Speed }
 export interface ExitMessage { type: "exit"; code: number | null }
 
 export type Message = MapMessage | StepMessage | EpisodeMessage | DoneMessage | ControlMessage | ExitMessage;
+// Answers of the bridge's HTTP endpoints.
+export interface BridgeState { speed: Speed; running: boolean; clients: number }
+export interface ControlResponse { speed: Speed }
+export type ConnectionStatus = 'open' | 'lost' | 'closed'

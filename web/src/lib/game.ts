@@ -1,5 +1,4 @@
-import type { Action, EpisodeMessage, Message, Speed, StepMessage } from "./protocol.ts";
-// ... export const GOAL_DAYS = 100; fica igual ...
+import type { Action, EpisodeMessage, Message, Speed, StepMessage } from "@/types/protocol.ts";
 export type Change = Message["type"];
 export type Facing = "north" | "south" | "east" | "west";
 export const GOAL_DAYS = 100;
