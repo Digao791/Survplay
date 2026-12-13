@@ -9,7 +9,7 @@
 | `episode` | when the player dies or wins | `episode`, `outcome`, `end_day`, `reward` |
 | `done` | at the end of training | `episodes` |
 
-A `step` shows the state **after** the action (`Turn.After`). `row` and `col` are 1-based, as in `Grid`. `map_food` is `false` once the food on the map has been collected. `epsilon` is 1.0 in the random baseline. `exploring` is `true` when the action was random. `action`, `status` and `outcome` are the enum `'Image` (`WAIT`, `EAT`, `MOVE_NORTH`…, `RUNNING`, `DEAD`, `GOAL_REACHED`).
+A `step` shows the state **after** the action (`Turn.After`). `row` and `col` are 1-based, as in `Grid`. `map_food` is `false` once the food on the map has been collected. In `--watch`, `epsilon` decreases linearly during training; in `--random`, it would be `1.0`. `exploring` is `true` when the action was random. `action`, `status` and `outcome` are the enum `'Image` (`WAIT`, `EAT`, `MOVE_NORTH`…, `RUNNING`, `DEAD`, `GOAL_REACHED`).
 
 ```json
 {"type":"map","rows":["..#..",".F...",".....",".....","....."]}
