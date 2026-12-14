@@ -1,117 +1,119 @@
-# Frontend
+# React Frontend
 
-`frontend/` is the game screen: plain HTML, CSS and JavaScript modules, no
-build step and no dependencies. The bridge serves it at `/` and the page
-reads the same origin's `/events` and `/control` (see [bridge.md](bridge.md)).
-
-```bash
-python3 bridge/bridge.py --cmd "./bin/survplay --watch"
-# open http://127.0.0.1:8080          the game
-# open http://127.0.0.1:8080/sprites.html   every sprite by name
-```
-
-Opening `index.html` straight from disk (`file://`) does not work: browsers
-block JavaScript modules and `EventSource` there. Always go through the bridge.
-
-## Files
-
-| file | role |
-|---|---|
-| `index.html` | page layout: map on the left, HUD on the right |
-| `css/style.css` | colours and layout |
-| `js/main.js` | entry point: loads sprites, opens the stream, wires buttons and keys |
-| `js/stream.js` | `EventSource("events")` and `POST control` |
-| `js/game.js` | turns messages into state and statistics; no drawing, easy to test |
-| `js/renderer.js` | draws the map, hero, effects and night on the canvas |
-| `js/hud.js` | the panel: day, hunger, rations, action, stats, chart |
-| `js/sprites.js` | loads the sprite sheet; animation frames and timing (`ANIMATIONS`) |
-| `sprites.html` | sprite viewer |
-| `art/sprites.txt` | **source of all pixel art** (editable text) |
-| `tools/build_sprites.py` | builds `assets/` from `art/sprites.txt` (Python standard library) |
-| `assets/sprites.png`, `sprites.json`, `favicon.png` | generated; commit them so the page runs without building |
-
-## How a step becomes a frame
-
-1. `stream.js` parses each SSE message and hands it to `GameState.apply`.
-2. For a `step`, `GameState` keeps the previous step of the same episode.
-   A new episode has no previous step, so the hero appears at the spawn
-   point instead of walking there.
-3. `Renderer.onStep` records where the hero walks from and to. The walk
-   lasts one step at the current speed (1/4 s at `slow`, 1/16 s at
-   `normal`, none in `turbo`), capped at 0.35 s.
-4. `requestAnimationFrame` calls `Renderer.draw` every frame: grass, rock,
-   bush (with fruit while `map_food` is true), graves, hero, effects, then
-   a dark blue layer whose strength follows `tick` (night at 0, noon at 12).
-
-The canvas is drawn at native size (16 px per tile, 80 x 80 for the 5 x 5
-map) and scaled by a whole number with `image-rendering: pixelated`, so
-pixels stay square and sharp.
-
-| state | what you see |
-|---|---|
-| `MOVE_*` | walk animation, facing that way (west is east mirrored) |
-| `EAT` | eat animation |
-| `WAIT` or a blocked move | idle (blinks when facing south) |
-| `hunger >= 70` | red `!` bubble over the head |
-| `exploring` (slow and normal) | small dice next to the hero |
-| `map_food` turns false | sparkles on the bush, which loses its fruit |
-| `status: DEAD` | grave for 1.6 s and a banner (not in turbo) |
-| `status: GOAL_REACHED` | cheer animation and a banner (not in turbo) |
-
-## Keys
-
-Space pauses and resumes; 1 to 4 pick slow, normal, fast and turbo.
-
-## Pixel art
-
-All sprites are 16 x 16 and live in `art/sprites.txt` as grids of
-characters, one character per pixel, with a palette at the top:
-
-```
-palette
-.  transparent
-k  #1b1420       outline
-s  #f1c39a       skin
-...
-end
-
-sprite hero_south_0
-................
-.....kkkkkk.....
-....khhHHhhk....
-```
-
-To change a sprite, edit its grid and run
+The browser game screen is implemented in [`web/`](../web/) with React 19,
+TypeScript, and Vite. It connects to the Python bridge's relative `/events`,
+`/state`, and `/control` endpoints (see [bridge.md](bridge.md)).
 
 ```bash
-python3 frontend/tools/build_sprites.py
+cd web
+npm ci
+npm run dev
+# Vite opens a local development server and proxies bridge endpoints
 ```
 
-The script checks every row length and colour, then writes
-`assets/sprites.png` (one row per `group`, 8 sprites wide),
-`assets/sprites.json` (`name -> [x, y, w, h]`) and `assets/favicon.png`.
-To add a sprite, add a `sprite <name>` block and draw it with
-`atlas.draw(ctx, "<name>", x, y)`. To add an animation, add its frames
-(`name_0`, `name_1`, ...) and an entry in `ANIMATIONS` in `js/sprites.js`.
+The development proxy defaults to `http://127.0.0.1:8080`; set `BRIDGE` to
+override it. Run the bridge in another terminal first:
 
-To use a drawing program instead (Aseprite, LibreSprite, Piskel), edit
-`assets/sprites.png` directly and keep each sprite in its cell; then stop
-running the build script, or it will overwrite your PNG.
+```bash
+alr build
+python3 bridge/bridge.py --static bridge/static
+cd web
+BRIDGE=http://127.0.0.1:8080 npm run dev
+```
 
-| group | sprites |
+For a static build:
+
+```bash
+cd web
+npm run build
+cd ..
+python3 bridge/bridge.py --static web/dist
+# open http://127.0.0.1:8080
+```
+
+## Component responsibilities
+
+| file | responsibility |
 |---|---|
-| tiles | `grass_0..2`, `rock`, `bush`, `bush_fruit`, `grave` |
-| hero | `hero_south_0/1`, `hero_south_walk_0/1`, `hero_north_0`, `hero_north_walk_0/1`, `hero_east_0`, `hero_east_walk_0/1`, `hero_eat_0/1`, `hero_cheer_0/1` |
-| fx | `fx_alert`, `fx_sparkle_0/1`, `fx_dice` |
-| icons | `icon_food`, `icon_hunger`, `icon_sun`, `icon_moon`, `icon_trophy`, `icon_skull`, `icon_dice`, `icon_table` |
-| buttons | `btn_pause`, `btn_slow`, `btn_normal`, `btn_fast`, `btn_turbo` |
+| [`src/App.tsx`](../web/src/App.tsx) | loads sprites, owns theme/weather state, and composes the stage, HUD, tape, and controls |
+| [`src/hooks/useBridge.ts`](../web/src/hooks/useBridge.ts) | opens the SSE stream, reconnects after loss or exit, and maintains connection and banner state |
+| [`src/api/bridgeApi.ts`](../web/src/api/bridgeApi.ts) | performs relative `state`/`control` requests and parses SSE messages |
+| [`src/lib/game.ts`](../web/src/lib/game.ts) | applies protocol messages to a single mutable `GameState` and derives episode statistics |
+| [`src/lib/world.ts`](../web/src/lib/world.ts) | canvas world, sprite animation, movement, weather, and end-of-episode effects |
+| [`src/components/WorldView.tsx`](../web/src/components/WorldView.tsx) | creates and resizes the canvas and forwards map/theme changes |
+| [`src/components/Hud.tsx`](../web/src/components/Hud.tsx) | renders day, hunger, rations, action explanation, statistics, and chart |
+| [`src/components/Controls.tsx`](../web/src/components/Controls.tsx) | sends bridge speed changes and handles the space/1–4 keyboard controls |
+| [`src/lib/themes.ts`](../web/src/lib/themes.ts) | defines forest, desert, and snow themes plus deterministic rain/snow weather |
+| [`src/lib/atlas.ts`](../web/src/lib/atlas.ts) | loads the JSON and PNG sprite atlases |
+| [`src/types/protocol.ts`](../web/src/types/protocol.ts) | TypeScript shapes for live-feed and bridge messages |
 
-The HUD icons are `<canvas class="icon" data-sprite="icon_food">` elements
-painted from the same sheet, so a change in `sprites.txt` shows everywhere.
+## Rendering flow
 
-## Limits
+```mermaid
+flowchart LR
+    SSE["Bridge /events SSE"] --> Bridge["bridgeApi.subscribe"]
+    Bridge --> Hook["useBridge"]
+    Hook --> State["GameState.apply"]
+    State --> World["World.onStep"]
+    State --> React["React panels"]
+    World --> Canvas["Canvas animation"]
+    React --> HUD["HUD and tape"]
+```
 
-- A page that opens in the middle of training gets the map and the last
-  step, but not the earlier episodes, so the chart starts empty.
-- The rations bar shows 33 pips (the configured food capacity); it
-  grows if `food` is higher.
+`useBridge` applies each SSE message to `GameState`. Step changes are sent
+directly to `World.onStep`, which animates movement without waiting for React,
+while React re-renders panels at a maximum of once per animation frame.
+`WorldView` owns the canvas lifecycle and resizes the drawing surface when the
+stage changes.
+
+The state transition is centralized in
+[`src/lib/game.ts`](../web/src/lib/game.ts):
+
+```typescript
+case "step":
+  this.previous = this.step && this.step.episode === msg.episode
+    ? this.step
+    : null;
+  this.step = msg;
+  return "step";
+```
+
+This keeps the previous step only when it belongs to the current episode,
+which allows the world renderer to distinguish walking from an episode reset.
+
+The HUD reports the best and most recent episode data, average end day across
+the latest ten episode results, wins, deaths, epsilon, and the last reward.
+The current player description distinguishes movement, blocked moves,
+eating, waiting, map-food pickup, and end states.
+
+## Themes and weather
+
+Forest is the default theme. Desert and snow are alternate sprite/theme sets;
+weather can use `auto`, `on`, or `off`. In `auto` mode, forest and desert use
+deterministic rain on approximately one third of days, while snow uses snow.
+Theme and weather choices are saved in `localStorage` and can also be supplied
+through `?theme=<theme>&weather=<mode>` URL parameters.
+
+## Speed and keyboard controls
+
+Space pauses or resumes using the last non-pause speed. The `1`, `2`, `3`, and
+`4` keys select slow, normal, fast, and turbo respectively. The selected speed
+is requested from `POST /control` and is synchronized by bridge `control`
+messages.
+
+## Sprites
+
+The atlas is stored at [`public/sprites/`](../web/public/sprites/). Theme atlas
+metadata and images are loaded by `src/lib/atlas.ts`; the map and UI use the
+same loaded sprite structures.
+
+## Frontend commands
+
+| command | purpose |
+|---|---|
+| `npm ci` | install dependencies from `package-lock.json` |
+| `npm run dev` | start Vite with HMR and the bridge proxy |
+| `npm run build` | type-check and create `dist/` |
+| `npm run lint` | run Oxlint |
+| `npm run test` | run Vitest once |
+| `npm run preview` | serve a production build locally |
