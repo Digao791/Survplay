@@ -141,4 +141,73 @@ export class World {
   at(row: number, col: number): [number, number] {
     return [col * TILE, row * TILE + TOP]
   }
+
+    draw(now: number) {
+    if (!this.rows) return
+    const { ctx } = this
+    const art = this.sprites.themes[this.theme]
+    const common = this.sprites.common
+    ctx.clearRect(0, 0, this.canvas.width, this.canvas.height)
+
+    // Ground everywhere: the map is a clearing in the landscape.
+    for (let r = -1; r <= this.rows.length + 1; r++) {
+      for (let c = 0; c <= this.cols + 1; c++) {
+        art.draw(ctx, 'grass_' + GROUND[((r + 7) * 5 + c * 3) % 7], ...this.at(r, c))
+      }
+    }
+
+    // Everything standing on the ground, back to front.
+    const items: Item[] = this.scene.props.map((p) => ({ ...p, atlas: art }))
+    if (this.scene.fire) items.push({ ...this.scene.fire, atlas: common, sprite: frameAt('campfire', now) })
+    const mapFood = this.hero ? this.hero.mapFood : true
+    this.rows.forEach((line, r) => {
+      for (let c = 0; c < line.length; c++) {
+        const [x, y] = this.at(r + 1, c + 1)
+        if (line[c] === '#') items.push({ atlas: art, sprite: 'rock', x: x + 8, base: y + 15 })
+        if (line[c] === 'F') items.push({ atlas: art, sprite: mapFood ? 'bush_fruit' : 'bush', x: x + 8, base: y + 15 })
+      }
+    })
+    this.graves = this.graves.filter((g) => g.until > now)
+    this.graves.forEach((g) => {
+      const [x, y] = this.at(g.row, g.col)
+      items.push({ atlas: art, sprite: 'grave', x: x + 8, base: y + 15 })
+    })
+    const hero = this.hero && this.heroSprite(now)
+    if (hero) items.push(hero)
+    items.sort((a, b) => a.base - b.base || a.x - b.x)
+    for (const it of items) {
+      const { w, h } = it.atlas.size(it.sprite)
+      it.atlas.draw(ctx, it.sprite, it.x - Math.floor(w / 2), it.base + 1 - h, it.flip)
+    }
+
+    if (hero && !hero.dead) this.drawBubbles(hero, now)
+    this.effects = this.effects.filter((e) => e.until > now)
+    this.effects.forEach((e) => common.draw(ctx, frameAt(e.animation, now), ...this.at(e.row, e.col)))
+  }
+
+    heroSprite(now: number): HeroItem | null {
+    const hero = this.hero
+    if (!hero) return null
+    const art = this.sprites.themes[this.theme]
+    const common = this.sprites.common
+    const k = hero.duration > 0 ? Math.min(1, (now - hero.start) / hero.duration) : 1
+    const row = hero.from.row + (hero.to.row - hero.from.row) * k
+    const col = hero.from.col + (hero.to.col - hero.from.col) * k
+    const [x, y] = this.at(row, col)
+    if (hero.status === 'DEAD') return { atlas: art, sprite: 'grave', x: x + 8, base: y + 15, dead: true, left: x, top: y }
+    const side = hero.facing === 'east' || hero.facing === 'west' ? 'east' : hero.facing
+    let sprite: string
+    if (hero.status === 'GOAL_REACHED') sprite = frameAt('cheer', now)
+    else if (k < 1) sprite = frameAtProgress('walk_' + side, k)
+    else if (hero.action === 'EAT') sprite = frameAt('eat', now - hero.start)
+    else sprite = frameAt('idle_' + side, now)
+    return { atlas: common, sprite, x: x + 8, base: y + 15.5, flip: hero.facing === 'west', dead: false, left: x, top: y }
+  }
+
+  drawBubbles(h: HeroItem, now: number) {
+    const common = this.sprites.common
+    if (!this.hero) return
+    if (this.hero.hunger >= 70) common.draw(this.ctx, 'fx_alert', h.left, h.top - 10 + Math.round(Math.sin(now * 6)))
+    if (this.hero.exploring && this.hero.stepSeconds >= 1 / 20) common.draw(this.ctx, 'fx_dice', h.left, h.top)
+  }
 }
