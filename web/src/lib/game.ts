@@ -1,21 +1,20 @@
-// Turns the bridge messages (docs/protocol.md, docs/bridge.md) into the state
-// the screen needs. No drawing here, so it is easy to test.
-
+import type { Action, EpisodeMessage, Message, Speed, StepMessage } from "@/types/protocol";
+export type Change = Message["type"];
+export type Facing = "north" | "south" | "east" | "west";
 export const GOAL_DAYS = 100;
 
 export class GameState {
-  constructor() {
-    this.rows = null;          // map lines: "." ground, "#" rock, "F" food
-    this.step = null;          // latest step message
-    this.previous = null;      // the step before it, in the same episode
-    this.episodes = [];        // {episode, outcome, end_day, reward}, from `episode` messages
-    this.speed = null;
-    this.finished = false;     // `done` arrived
-    this.exitCode = undefined; // set by `exit`
-  }
+
+  rows: string[] | null = null;              // map lines: "." ground, "#" rock, "F" food
+  step: StepMessage | null = null;           // latest step message
+  previous: StepMessage | null = null;       // the step before it, in the same episode
+  episodes: EpisodeMessage[] = [];           // from `episode` messages
+  speed: Speed | null = null;
+  finished = false;                          // `done` arrived
+  exitCode: number | null | undefined = undefined;   // set by `exit`
 
   // Applies one message. Returns what changed, for the caller to react to.
-  apply(msg) {
+  apply(msg : Message) : Change | null {
     switch (msg.type) {
       case "map":
         if (this.exitCode !== undefined) {        // a new run after the old one ended
@@ -67,17 +66,16 @@ export class GameState {
   }
 }
 
-// Direction of a move action, as [d_row, d_col] (rows grow southwards).
-export const MOVES = {
-  MOVE_NORTH: [-1, 0], MOVE_SOUTH: [1, 0], MOVE_EAST: [0, 1], MOVE_WEST: [0, -1],
+const FACING: Partial<Record<Action, Facing>> = {
+  MOVE_NORTH: "north", MOVE_SOUTH: "south", MOVE_EAST: "east", MOVE_WEST: "west",
 };
 
-export function facingOf(action) {
-  return { MOVE_NORTH: "north", MOVE_SOUTH: "south", MOVE_EAST: "east", MOVE_WEST: "west" }[action] || null;
+export function facingOf(action: Action): Facing | null {
+  return FACING[action] ?? null;
 }
 
 // Sentence for the "The player is" card.
-export function describe(step, previous) {
+export function describe(step : StepMessage | null, previous : StepMessage | null) {
   if (!step) return "-";
   if (step.status === "DEAD") return "Dead";
   if (step.status === "GOAL_REACHED") return "Celebrating";
