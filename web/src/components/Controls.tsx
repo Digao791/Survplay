@@ -37,7 +37,7 @@ export default function Controls({ speed, sprites }: { speed: Speed | null; spri
     <div className="ctrl" role="group" aria-label="Speed (keys: space, 1 to 4)">
       {BUTTONS.map(([key, label, hint]) => (
         <button key={key} aria-pressed={speed === key} onClick={() => request(key)} title={`${label} (${hint})`}>
-          <SpriteIcon sprites={sprites} name={'btn_' + key} />{label}
+          <SpriteIcon sprites={sprites} name={'btn_' + key} /><span className="txt">{label}</span>
         </button>
       ))}
     </div>

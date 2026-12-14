@@ -32,7 +32,7 @@ export default function Hud({ state, sprites, raining, snow }: Props) {
         </div>
       </div>
 
-      <div className="panel">
+      <div className="panel needs">
         <div className="row">
           <span className="lbl"><SpriteIcon sprites={sprites} name="icon_hunger" />Hunger</span>
           <b>{step ? step.hunger : 0} / 100</b>
@@ -49,7 +49,7 @@ export default function Hud({ state, sprites, raining, snow }: Props) {
         </div>
       </div>
 
-      <div className="panel">
+      <div className="panel now">
         <div className="lbl">The player is</div>
         <div className="doing">{describe(step, state.previous)}</div>
         <div className={'why' + (step && step.exploring ? ' random' : '')}>
@@ -58,7 +58,7 @@ export default function Hud({ state, sprites, raining, snow }: Props) {
         </div>
       </div>
 
-      <dl className="stats">
+      <dl className="panel">
         <div className="panel"><dt>Best day</dt><dd>{s.best}</dd></div>
         <div className="panel"><dt>Avg, last 10</dt><dd>{s.average}</dd></div>
         <div className="panel"><dt>Wins</dt><dd>{s.wins}</dd></div>
@@ -67,7 +67,7 @@ export default function Hud({ state, sprites, raining, snow }: Props) {
         <div className="panel"><dt>Last reward</dt><dd>{s.lastReward ?? '-'}</dd></div>
       </dl>
 
-      <div className="panel">
+      <div className="panel chart">
         <div className="row"><span className="lbl">Days survived per episode</span><span className="lbl">record {s.best}</span></div>
         <Chart episodes={state.episodes} />
       </div>

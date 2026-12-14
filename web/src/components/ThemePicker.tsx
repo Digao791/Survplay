@@ -18,8 +18,8 @@ export default function ThemePicker({ theme, onTheme, weather, onWeather, snow }
     <div className="pickers">
       <div className="seg" role="radiogroup" aria-label="Map theme">
         {THEME_KEYS.map((key) => (
-          <button key={key} role="radio" aria-checked={theme === key} data-swatch={key} onClick={() => onTheme(key)}>
-            {THEMES[key].label}
+          <button key={key} role="radio" aria-label={THEMES[key].label} aria-checked={theme === key} data-swatch={key} onClick={() => onTheme(key)}>
+            <span className="txt">{THEMES[key].label}</span>
           </button>
         ))}
       </div>
