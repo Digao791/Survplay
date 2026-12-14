@@ -5,7 +5,7 @@ build step and no dependencies. The bridge serves it at `/` and the page
 reads the same origin's `/events` and `/control` (see [bridge.md](bridge.md)).
 
 ```bash
-python3 bridge/bridge.py --cmd "python3 bridge/fake_survplay.py"   # or the real ./bin/survplay --watch
+python3 bridge/bridge.py --cmd "./bin/survplay --watch"
 # open http://127.0.0.1:8080          the game
 # open http://127.0.0.1:8080/sprites.html   every sprite by name
 ```
@@ -18,7 +18,7 @@ block JavaScript modules and `EventSource` there. Always go through the bridge.
 | file | role |
 |---|---|
 | `index.html` | page layout: map on the left, HUD on the right |
-| `css/style.css` | colours and layout (from the mock-up in `visao-final.html`) |
+| `css/style.css` | colours and layout |
 | `js/main.js` | entry point: loads sprites, opens the stream, wires buttons and keys |
 | `js/stream.js` | `EventSource("events")` and `POST control` |
 | `js/game.js` | turns messages into state and statistics; no drawing, easy to test |
@@ -113,5 +113,5 @@ painted from the same sheet, so a change in `sprites.txt` shows everywhere.
 
 - A page that opens in the middle of training gets the map and the last
   step, but not the earlier episodes, so the chart starts empty.
-- The rations bar shows 33 pips (the most the fake emitter carries); it
+- The rations bar shows 33 pips (the configured food capacity); it
   grows if `food` is higher.

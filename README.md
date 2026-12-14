@@ -42,6 +42,7 @@ Running without arguments uses the automatic player. Survplay also supports:
 | `./bin/survplay --random` | Run the random-action baseline |
 | `./bin/survplay --train` | Train a tabular Q-learning agent |
 | `./bin/survplay --train --csv` | Train and export one row per episode |
+| `./bin/survplay --watch` | Train while emitting JSON lines for the browser bridge |
 
 For other arguments, Survplay prints its usage and exits with a failure status.
 
@@ -51,12 +52,12 @@ In manual mode, enter one action at each simulation tick:
 
 | Key | Action |
 | --- | --- |
-| `w` | Wait |
+| `r` | Wait |
 | `e` | Eat |
-| `a` | Move east |
+| `d` | Move east |
 | `s` | Move south |
-| `d` | Move north |
-| `f` | Move west |
+| `w` | Move north |
+| `a` | Move west |
 
 > [!NOTE]
 > The movement keys follow the labels printed by the application. A move into
@@ -125,6 +126,9 @@ The full implementation is in
 flowchart LR
     CLI["survplay.adb entry point"] --> Player["Player actions"]
     CLI --> Experiments["Experiment runner"]
+    CLI --> Watch["Live feed"]
+    Watch --> Bridge["Python SSE bridge"]
+    Bridge --> Frontend["Browser frontend"]
     Player --> Survival["Survival state machine"]
     Experiments --> Survival
     Experiments --> QLearning["Tabular Q-learning"]
@@ -133,7 +137,7 @@ flowchart LR
     Experiments --> Metrics["Training metrics"]
     Metrics --> Console["Console display"]
     Experiments --> CSV["CSV export"]
-    CSV --> Analysis["Python analysis and plots"]
+    CSV --> Analysis["Python CSV comparison"]
 ```
 
 - [`src/survplay.adb`](src/survplay.adb) is the executable entry point and
@@ -143,17 +147,21 @@ flowchart LR
   hunger, food, position, and action application.
 - [`src/simulation/map/grid.adb`](src/simulation/map/grid.adb) parses the map
   layout and rejects moves outside the grid or onto rock.
-- [`src/player/player.adb`](src/player/player.adb) handles interactive input
+- [`src/control/player.adb`](src/control/player.adb) handles interactive input
   and the automatic eat-or-wait policy.
 - [`src/learning/experience/`](src/learning/experience/) captures the
   before/after observation and transition reward for each action.
 - [`src/learning/table/q_learning.adb`](src/learning/table/q_learning.adb)
   maintains the tabular Q-values and applies temporal-difference updates.
-- [`src/learning/experiment/`](src/learning/experiment/) runs episodes,
+- [`src/learning/training/experiments.adb`](src/learning/training/experiments.adb) runs episodes,
   evaluates trained policies, and reports episode data.
-- [`src/utils/csv/`](src/utils/csv/) writes per-episode CSV output.
-- [`scripts/analyze_traininig.py`](scripts/analyze_traininig.py) summarizes
-  CSV output and generates interval statistics and a chart.
+- [`src/reporting/csv/csv_export.adb`](src/reporting/csv/csv_export.adb) writes
+  per-episode CSV output.
+- [`src/watch_mode.adb`](src/watch_mode.adb) emits live training state as JSON,
+  while [`bridge/bridge.py`](bridge/bridge.py) serves it as Server-Sent Events
+  to [`frontend/`](frontend/).
+- [`scripts/compare_training.py`](scripts/compare_training.py) compares two
+  training CSVs.
 
 ## Q-Learning
 
@@ -201,24 +209,23 @@ The CSV contains:
 
 Training fields are left blank in random-baseline rows.
 
-## Analyzing Training Results
+## Comparing Training Results
 
-The analyzer reads the per-episode CSV, prints 100-episode windows, writes a
-second interval CSV, and draws a PNG:
-
-```bash
-python scripts/analyze_traininig.py results/training_seed42.csv
-```
-
-To change the window or skip plotting:
+Compare a training CSV with another run:
 
 ```bash
-python scripts/analyze_traininig.py results/training_seed42.csv --window 50
-python scripts/analyze_traininig.py results/training_seed42.csv --no-plot
+python scripts/compare_training.py results/training_seed42.csv other_run.csv
 ```
 
-The table output is written next to the source CSV with `_intervals.csv`;
-the default plot is written with a `.png` suffix.
+To save one run as the default baseline for later comparisons:
+
+```bash
+python scripts/compare_training.py --set results/training_seed42.csv
+python scripts/compare_training.py results/training_seed42.csv
+```
+
+The report summarizes wins, survival days, reward, and eat share for the final
+100 episodes, and prints the difference from the baseline.
 
 ## Configuration
 
