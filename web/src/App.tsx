@@ -1,10 +1,14 @@
-import { useEffect } from 'react'
-import { loadSprites } from '@/lib/atlas'
-import { THEME_KEYS } from '@/lib/themes'
+import { useBridge } from '@/hooks/useBridge'
 
 export default function App() {
-  useEffect(() => {
-    loadSprites(THEME_KEYS).then((s) => console.log(Object.keys(s.common.frames).length, 'sprites comuns'))
-  }, [])
-  return <h1>Survplay</h1>
+  const { state, conn, tape } = useBridge(() => {})
+  return (
+    <div>
+      <h1>Survplay</h1>
+      <p>{conn.text}</p>
+      <p>Mapa: {state.rows ? state.rows.join(' / ') : 'esperando…'}</p>
+      <p>Dia {state.step?.day ?? '-'}, fome {state.step?.hunger ?? '-'}, ação {state.step?.action ?? '-'}</p>
+      <p>Últimas decisões: {tape.map((t) => t.action).join(', ')}</p>
+    </div>
+  )
 }
