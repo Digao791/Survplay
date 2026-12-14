@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { GameState } from '@/lib/game'
 import type { Change } from '@/lib/game'
-import type { Action } from '@/types/protocol'
+import type { Action, ConnectionStatus, Message } from '@/types/protocol'
 import { bridgeApi } from '@/api/bridgeApi'
 import { stepSeconds } from '@/lib/speed'
 
@@ -24,25 +24,23 @@ export function useBridge(onEvent: BridgeEvent) {
   const [conn, setConn] = useState<Connection>({ kind: 'connecting', text: 'Connecting to the bridge…' })
   const [banner, setBanner] = useState<string | null>(null)
 
-  useEffect(() => {
-    handler.current = onEvent
-  }, [onEvent])
+  useEffect(() => { handler.current = onEvent; }, [onEvent])
 
   useEffect(() => {
     let frame = 0
     let bannerTimer = 0
     const refresh = () => {
-      if (!frame) frame = requestAnimationFrame(() => {
-        frame = 0
-        setVersion((v) => v + 1)
-      })
+      if (!frame) frame = requestAnimationFrame(() => { frame = 0; setVersion((v) => v + 1); })
     }
     const show = (text: string, ms = 1600) => {
       setBanner(text)
       clearTimeout(bannerTimer)
       if (ms) bannerTimer = window.setTimeout(() => setBanner(null), ms)
     }
-    const source = bridgeApi.subscribe((msg) => {
+    let unsubscribe = () => {}
+    let poll = 0
+
+    const onMessage = (msg: Message) => {
       const change = state.apply(msg)
       const now = performance.now() / 1000
       if (change === 'map') setTape([])
@@ -57,18 +55,37 @@ export function useBridge(onEvent: BridgeEvent) {
       if (msg.type === 'done') show(`Training finished: ${msg.episodes} episodes`, 0)
       if (msg.type === 'exit') {
         setConn({ kind: 'exit', text: msg.code === 0 ? 'Training program finished' : `Training program stopped (code ${msg.code})` })
-        source.close()      // otherwise the browser reconnects and replays the end
+        // Stop listening, or the browser would reconnect and get the end
+        // again. Instead, ask the bridge every few seconds whether a new run
+        // started (the bridge was restarted) and connect again when it has.
+        unsubscribe()
+        poll = window.setInterval(() => {
+          bridgeApi.getState()
+            .then((bridge) => {
+              if (!bridge.running) return
+              clearInterval(poll)
+              connect()
+            })
+            .catch(() => {})   // the bridge is still down
+        }, 3000)
       }
       if (change) {
         handler.current(change, state, stepSeconds(state.speed), now)
         refresh()
       }
-    }, (status) => {
+    }
+
+    const onStatus = (status: ConnectionStatus) => {
       if (status === 'open') setConn({ kind: 'open', text: 'Connected to the bridge' })
-      else if (state.exitCode === undefined) setConn({ kind: 'lost', text: 'Connection lost, retrying…' })
-    })
+      else if (state.exitCode === undefined) setConn({ kind: 'lost', text: 'Waiting for the bridge…' })
+    }
+
+    const connect = () => { unsubscribe = bridgeApi.subscribe(onMessage, onStatus) }
+    connect()
+
     return () => {
-      source.close()
+      unsubscribe()
+      clearInterval(poll)
       cancelAnimationFrame(frame)
       clearTimeout(bannerTimer)
     }

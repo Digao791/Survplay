@@ -37,23 +37,50 @@ async function request<T>(
 
 // The event stream (SSE) is not a request/response, so it gets its own
 // function: it calls onMessage for every JSON message and onStatus when the
-// connection opens, drops (the browser retries by itself) or closes.
+// connection opens or drops, and returns a function that closes it.
+//
+// When the connection drops, the browser retries by itself, but only after a
+// network error. If the server answers with an error instead (the Vite proxy
+// answers 502 while the bridge is down), the browser gives up for good. So
+// in that case we open a new EventSource ourselves, waiting 1 s, then 2 s,
+// up to 3 s between tries.
+const RETRY_FIRST = 1000
+const RETRY_MAX = 3000
+
 function subscribe(
   onMessage: (msg: Message) => void,
   onStatus: (status: ConnectionStatus) => void,
-): EventSource {
-  const source = new EventSource('events')
-  source.onopen = () => onStatus('open')
-  source.onerror = () =>
-    onStatus(source.readyState === EventSource.CLOSED ? 'closed' : 'lost')
-  source.onmessage = (event: MessageEvent<string>) => {
-    try {
-      onMessage(JSON.parse(event.data) as Message)
-    } catch {
-      console.warn('not JSON:', event.data)
+): () => void {
+  let source: EventSource
+  let timer = 0
+  let wait = RETRY_FIRST
+
+  const connect = () => {
+    source = new EventSource('events')
+    source.onopen = () => {
+      wait = RETRY_FIRST
+      onStatus('open')
+    }
+    source.onerror = () => {
+      onStatus('lost')
+      if (source.readyState !== EventSource.CLOSED) return   // the browser is retrying
+      timer = window.setTimeout(connect, wait)
+      wait = Math.min(wait * 2, RETRY_MAX)
+    }
+    source.onmessage = (event: MessageEvent<string>) => {
+      try {
+        onMessage(JSON.parse(event.data) as Message)
+      } catch {
+        console.warn('not JSON:', event.data)
+      }
     }
   }
-  return source
+
+  connect()
+  return () => {
+    clearTimeout(timer)
+    source.close()
+  }
 }
 
 export const bridgeApi = {
