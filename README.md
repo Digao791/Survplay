@@ -159,7 +159,7 @@ flowchart LR
   per-episode CSV output.
 - [`src/watch_mode.adb`](src/watch_mode.adb) emits live training state as JSON,
   while [`bridge/bridge.py`](bridge/bridge.py) serves it as Server-Sent Events
-  to [`frontend/`](frontend/).
+  to [`web/`](web/), the React/TypeScript browser frontend.
 - [`scripts/compare_training.py`](scripts/compare_training.py) compares two
   training CSVs.
 
