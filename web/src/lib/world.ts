@@ -144,6 +144,8 @@ export class World {
 
     draw(now: number) {
     if (!this.rows) return
+    const dt = Math.min(0.1, this.lastFrame ? now - this.lastFrame : 0)
+    this.lastFrame = now
     const { ctx } = this
     const art = this.sprites.themes[this.theme]
     const common = this.sprites.common
@@ -183,6 +185,8 @@ export class World {
     if (hero && !hero.dead) this.drawBubbles(hero, now)
     this.effects = this.effects.filter((e) => e.until > now)
     this.effects.forEach((e) => common.draw(ctx, frameAt(e.animation, now), ...this.at(e.row, e.col)))
+    this.drawNight()
+    this.drawWeather(now, dt)
   }
 
     heroSprite(now: number): HeroItem | null {
@@ -209,5 +213,86 @@ export class World {
     if (!this.hero) return
     if (this.hero.hunger >= 70) common.draw(this.ctx, 'fx_alert', h.left, h.top - 10 + Math.round(Math.sin(now * 6)))
     if (this.hero.exploring && this.hero.stepSeconds >= 1 / 20) common.draw(this.ctx, 'fx_dice', h.left, h.top)
+  }
+
+    // Darkens the clearing at night (tick 12 is noon, tick 0 midnight). The
+  // campfire keeps two stepped rings of light, so the edge stays pixel art.
+  drawNight() {
+    if (!this.hero) return
+    const light = (1 - Math.cos(2 * Math.PI * this.hero.tick / 24)) / 2
+    const dark = 0.62 * (1 - light) ** 1.4
+    if (dark < 0.02) return
+    const n = this.night.getContext('2d')!
+    n.globalCompositeOperation = 'source-over'
+    n.clearRect(0, 0, this.night.width, this.night.height)
+    n.fillStyle = `rgba(${THEMES[this.theme].night}, ${dark.toFixed(3)})`
+    n.fillRect(0, 0, this.night.width, this.night.height)
+    n.globalCompositeOperation = 'destination-out'
+    const fire = this.scene.fire
+    if (fire) {
+      FIRE_LIGHT.forEach((radius, i) => {
+        n.fillStyle = `rgba(0, 0, 0, ${i === 0 ? 0.45 : 0.8})`
+        pixelDisc(n, fire.x, fire.base - 4, radius)
+      })
+    }
+    this.ctx.drawImage(this.night, 0, 0)
+  }
+
+  // Rain: thin drops falling at a slant, with a splash where each one lands.
+  // Snow: flakes drifting down and swaying. Speeds are in canvas pixels per
+  // second (one tile is about one metre): rain about 9 m/s, snow about 1 m/s.
+  drawWeather(now: number, dt: number) {
+    const { ctx } = this
+    const W = this.canvas.width
+    const H = this.canvas.height
+    const theme = THEMES[this.theme]
+    const snow = theme.weather === 'snow'
+    const common = this.sprites.common
+    const want = this.weather ? Math.round(W * H / (snow ? 260 : 180)) : 0
+    while (this.drops.length < want) this.drops.push(newDrop(W, H, snow, true))
+    if (!this.weather && !this.drops.length && !this.splashes.length) return
+    if (this.weather) {
+      ctx.fillStyle = `rgba(${theme.rainTint}, ${snow ? 0.08 : 0.16})`
+      ctx.fillRect(0, 0, W, H)
+    }
+    const keep: Drop[] = []
+    for (const d of this.drops) {
+      d.y += d.vy * dt
+      d.x += d.vx * dt + (snow ? Math.sin(now * d.f + d.p) * 6 * dt : 0)
+      if (d.y >= d.land) {
+        if (!snow) this.splashes.push({ x: d.x, y: d.land, t0: now })
+        if (this.weather && keep.length < want) keep.push(newDrop(W, H, snow, false))
+        continue
+      }
+      common.draw(ctx, d.sprite, d.x, d.y)
+      keep.push(d)
+    }
+    this.drops = keep
+    this.splashes = this.splashes.filter((s) => now - s.t0 < 0.21)
+    for (const s of this.splashes) {
+      const name = frameAt('splash', now - s.t0)
+      const { w } = common.size(name)
+      common.draw(ctx, name, s.x - w / 2, s.y - 2)
+    }
+  }
+}
+
+function newDrop(W: number, H: number, snow: boolean, anywhere: boolean): Drop {
+  const y = anywhere ? Math.random() * H : -8 - Math.random() * 20
+  const land = y + 20 + Math.random() * (H - y)    // a drop lands somewhere on the ground below
+  return snow
+    ? {
+        x: Math.random() * W, y, land: H + 4, vy: 14 + Math.random() * 10, vx: 3,
+        f: 1 + Math.random() * 2, p: Math.random() * 6,
+        sprite: 'snow_flake_' + (Math.random() < 0.2 ? 0 : Math.random() < 0.5 ? 1 : 2),
+      }
+    : { x: Math.random() * (W + 20) - 10, y, land, vy: 150 + Math.random() * 30, vx: -18, f: 0, p: 0, sprite: 'rain_drop' }
+}
+
+// A filled circle made of whole pixels (no anti-aliased edge).
+function pixelDisc(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number) {
+  for (let dy = -r; dy <= r; dy++) {
+    const half = Math.floor(Math.sqrt(r * r - dy * dy))
+    ctx.fillRect(cx - half, cy + dy, half * 2 + 1, 1)
   }
 }
