@@ -1,3 +1,5 @@
+with Map_Random;
+
 package body Grid is
 
    type Terrain_Map is array (Row_Index, Column_Index) of Tile;
@@ -29,6 +31,42 @@ package body Grid is
 
    function Tile_At (Position_At : Position) return Tile is
       (Terrain (Position_At.Row, Position_At.Column));
+
+   procedure Generate (Seed : Natural) is
+      Gen : Map_Random.Generator;
+
+      -- The start and its 4 neighbours (distance 1, no diagonals)
+      function Is_Reserved (Row : Row_Index; Column : Column_Index) return Boolean is
+         (abs (Row - Start_Position.Row)
+            + abs (Column - Start_Position.Column) <= 1);
+
+      -- Draws random tiles until Count of them got the Tile.
+      -- A drawn tile that is reserved or already taken is drawn again.
+      procedure Place (What : Tile; Count : Natural) is
+         Placed : Natural := 0;
+      begin
+         while Placed < Count loop
+            declare
+               Row    : constant Row_Index :=
+                  Map_Random.Between (Gen, Row_Index'First, Row_Index'Last);
+               Column : constant Column_Index :=
+                  Map_Random.Between (Gen, Column_Index'First, Column_Index'Last);
+            begin
+               if Terrain (Row, Column) = Ground
+                  and then not Is_Reserved (Row, Column)
+               then
+                  Terrain (Row, Column) := What;
+                  Placed := Placed + 1;
+               end if;
+            end;
+         end loop;
+      end Place;
+   begin
+      Map_Random.Reset (Gen, Seed);
+      Terrain := (others => (others => Ground));
+      Place (Rock, Game_Config.Rock_Count);
+      Place (Food, Game_Config.Food_Count);
+   end Generate;
 
    function Move(From : Position; Toward : Direction) return Position 
    is

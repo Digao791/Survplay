@@ -21,6 +21,10 @@ package Grid is
       -- Builds the map from a fixed layout (Game_Config.Layout, or one in a test)
    procedure Load (Layout : Game_Config.Layout_Rows);
 
+   -- Builds the map from a seed: Rock_Count rocks and Food_Count food
+   -- on random tiles, never on the start or its neighbours
+   procedure Generate (Seed : Natural);
+
    function Move(From : Position ; Toward : Direction) return Position;
 
 end Grid;
