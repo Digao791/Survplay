@@ -24,7 +24,7 @@ package Game_Config is
    -- The map. One String per row, one character per Tile
    --    . ground       # rock      F food
    -- It must have the exactly size defined in Rows and Colums
-   Layout : Layout_Rows :=
+   Layout : constant Layout_Rows :=
       ("..#..",
       ".F...",
       ".....",
