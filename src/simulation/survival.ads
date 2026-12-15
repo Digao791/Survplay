@@ -1,18 +1,19 @@
 with Grid;
+with Game_Config;
 
 package Survival is
    type Run_Status is (Running, Dead, Goal_Reached);
    type Game_State is private;
    type Action is (Wait, Eat, Move_North, Move_South, Move_West, Move_East);
 
-   Hunger_Per_Day : constant Natural := 10;
-   Hunger_Relief  : constant Natural := 30;
-   Fatal_Hunger   : constant Natural := 100;
-   Survival_Goal  : constant Positive := 100;
-   Initial_Food   : constant Positive := 29;
-   Food_Capacity  : constant Positive := 33;
-   Rations_Per_Pickup   : constant Positive := 4;
-   Ticks_Per_Day  : constant Positive := 24;
+   Hunger_Per_Day : constant Natural  := Game_Config.Hunger_Per_Day;
+   Hunger_Relief  : constant Natural  := Game_Config.Hunger_Relief;
+   Fatal_Hunger   : constant Natural  := Game_Config.Fatal_Hunger;
+   Survival_Goal  : constant Positive := Game_Config.Survival_Days;
+   Initial_Food   : constant Positive := Game_Config.Initial_Food;
+   Food_Capacity  : constant Positive := Game_Config.Food_Capacity;
+   Rations_Per_Pickup : constant Positive := Game_Config.Rations_Per_Pickup;
+   Ticks_Per_Day  : constant Positive := Game_Config.Ticks_Per_Day;
 
    subtype Day_Tick is Natural range 0 .. Ticks_Per_Day - 1;
 

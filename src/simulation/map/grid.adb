@@ -1,33 +1,83 @@
+with Map_Random;
+
 package body Grid is
 
    type Terrain_Map is array (Row_Index, Column_Index) of Tile;
 
-   function Build_Terrain return Terrain_Map
-   is
-      Map: Terrain_Map := (others => (others => Ground)); 
+   Terrain : Terrain_Map := (others => (others => Ground));
+   Symbol : constant array (Tile) of Character :=
+      (Ground => '.', Rock => '#', Food => 'F');
+
+   procedure Load (Layout : Game_Config.Layout_Rows) is
    begin
       for Row in Row_Index loop
          for Column in Column_Index loop
-            case Game_Config.Layout (Row)(Column) is
-               when '.' => Map(Row, Column) := Ground;
-               when '#' => Map(Row, Column) := Rock;
-               when 'F' => Map(Row, Column) := Food;
+            case Layout (Row)(Column) is
+               when '.' => Terrain (Row, Column) := Ground;
+               when '#' => Terrain (Row, Column) := Rock;
+               when 'F' => Terrain (Row, Column) := Food;
                when others =>
                   raise Program_Error with
-                     "Game_Config.Layout: Unknown tile "
-                     & Game_Config.Layout (Row) (Column) & "' at row"
+                     "Layout: Unknown tile '"
+                     & Layout (Row) (Column) & "' at row"
                      & Row_Index'Image (Row) & ", column"
                      & Column_Index'Image (Column);
             end case;
          end loop;
       end loop;
-      return Map;
-   end Build_Terrain;
 
-   Terrain : constant Terrain_Map := Build_Terrain;
+      if Terrain (Start_Position.Row, Start_Position.Column) = Rock then
+         raise Program_Error with "Layout: the start position is on a rock";
+      end if;
+   end Load;
 
    function Tile_At (Position_At : Position) return Tile is
       (Terrain (Position_At.Row, Position_At.Column));
+
+   procedure Generate (Seed : Natural) is
+      Gen : Map_Random.Generator;
+
+      -- The start and its 4 neighbours (distance 1, no diagonals)
+      function Is_Reserved (Row : Row_Index; Column : Column_Index) return Boolean is
+         (abs (Row - Start_Position.Row)
+            + abs (Column - Start_Position.Column) <= 1);
+
+      -- Draws random tiles until Count of them got the Tile.
+      -- A drawn tile that is reserved or already taken is drawn again.
+      procedure Place (What : Tile; Count : Natural) is
+         Placed : Natural := 0;
+      begin
+         while Placed < Count loop
+            declare
+               Row    : constant Row_Index :=
+                  Map_Random.Between (Gen, Row_Index'First, Row_Index'Last);
+               Column : constant Column_Index :=
+                  Map_Random.Between (Gen, Column_Index'First, Column_Index'Last);
+            begin
+               if Terrain (Row, Column) = Ground
+                  and then not Is_Reserved (Row, Column)
+               then
+                  Terrain (Row, Column) := What;
+                  Placed := Placed + 1;
+               end if;
+            end;
+         end loop;
+      end Place;
+   begin
+      Map_Random.Reset (Gen, Seed);
+      Terrain := (others => (others => Ground));
+      Place (Rock, Game_Config.Rock_Count);
+      Place (Food, Game_Config.Food_Count);
+   end Generate;
+
+   function Row_Image (Row : Row_Index) return String is
+      Text : String (Column_Index);
+   begin
+      for Column in Column_Index loop
+         Text (Column) := Symbol (Terrain (Row, Column));
+      end loop;
+      return Text;
+   end Row_Image;
 
    function Move(From : Position; Toward : Direction) return Position 
    is
@@ -59,8 +109,9 @@ package body Grid is
    
 begin
 
-   if Terrain (Start_Position.Row, Start_Position.Column) = Rock then
-      raise Program_Error with "Game_Config: the start position is on a rock";
-   end if;
-   
+   case Game_Config.Map_Mode is
+      when Game_Config.Fixed_Layout => Load (Game_Config.Layout);
+      when Game_Config.Generated    => Generate (Game_Config.Map_Seed);
+   end case;
+
 end Grid;
