@@ -2,29 +2,30 @@ package body Grid is
 
    type Terrain_Map is array (Row_Index, Column_Index) of Tile;
 
-   function Build_Terrain return Terrain_Map
-   is
-      Map: Terrain_Map := (others => (others => Ground)); 
+   Terrain : Terrain_Map := (others => (others => Ground));
+
+   procedure Load (Layout : Game_Config.Layout_Rows) is
    begin
       for Row in Row_Index loop
          for Column in Column_Index loop
-            case Game_Config.Layout (Row)(Column) is
-               when '.' => Map(Row, Column) := Ground;
-               when '#' => Map(Row, Column) := Rock;
-               when 'F' => Map(Row, Column) := Food;
+            case Layout (Row)(Column) is
+               when '.' => Terrain (Row, Column) := Ground;
+               when '#' => Terrain (Row, Column) := Rock;
+               when 'F' => Terrain (Row, Column) := Food;
                when others =>
                   raise Program_Error with
-                     "Game_Config.Layout: Unknown tile "
-                     & Game_Config.Layout (Row) (Column) & "' at row"
+                     "Layout: Unknown tile '"
+                     & Layout (Row) (Column) & "' at row"
                      & Row_Index'Image (Row) & ", column"
                      & Column_Index'Image (Column);
             end case;
          end loop;
       end loop;
-      return Map;
-   end Build_Terrain;
 
-   Terrain : constant Terrain_Map := Build_Terrain;
+      if Terrain (Start_Position.Row, Start_Position.Column) = Rock then
+         raise Program_Error with "Layout: the start position is on a rock";
+      end if;
+   end Load;
 
    function Tile_At (Position_At : Position) return Tile is
       (Terrain (Position_At.Row, Position_At.Column));
@@ -59,8 +60,6 @@ package body Grid is
    
 begin
 
-   if Terrain (Start_Position.Row, Start_Position.Column) = Rock then
-      raise Program_Error with "Game_Config: the start position is on a rock";
-   end if;
-   
+   Load (Game_Config.Layout);
+
 end Grid;

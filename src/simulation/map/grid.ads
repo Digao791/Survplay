@@ -17,7 +17,9 @@ package Grid is
 
    Start_Position : constant Position := 
       (Row => Game_Config.Start_Row, Column => Game_Config.Start_Column);
-   function Tile_At (Position_At : Position) return Tile;
+   function Tile_At (Position_At : Position) return Tile;   
+      -- Builds the map from a fixed layout (Game_Config.Layout, or one in a test)
+   procedure Load (Layout : Game_Config.Layout_Rows);
 
    function Move(From : Position ; Toward : Direction) return Position;
 
