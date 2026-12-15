@@ -4,6 +4,7 @@ with Game_Config;
 with Live_Feed;
 with Survival;
 with Training_Metrics;
+with Grid;
 
 package body Watch_Mode is
 
@@ -14,8 +15,8 @@ package body Watch_Mode is
    procedure Emit_Map is
    begin
       Live_Feed.Begin_Map;
-      for Row of Game_Config.Layout loop
-         Live_Feed.Map_Row (Row);
+      for Row in Grid.Row_Index loop
+         Live_Feed.Map_Row (Grid.Row_Image (Row));
       end loop;
       Live_Feed.End_Map;
    end Emit_Map;

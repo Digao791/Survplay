@@ -5,6 +5,8 @@ package body Grid is
    type Terrain_Map is array (Row_Index, Column_Index) of Tile;
 
    Terrain : Terrain_Map := (others => (others => Ground));
+   Symbol : constant array (Tile) of Character :=
+      (Ground => '.', Rock => '#', Food => 'F');
 
    procedure Load (Layout : Game_Config.Layout_Rows) is
    begin
@@ -68,6 +70,15 @@ package body Grid is
       Place (Food, Game_Config.Food_Count);
    end Generate;
 
+   function Row_Image (Row : Row_Index) return String is
+      Text : String (Column_Index);
+   begin
+      for Column in Column_Index loop
+         Text (Column) := Symbol (Terrain (Row, Column));
+      end loop;
+      return Text;
+   end Row_Image;
+
    function Move(From : Position; Toward : Direction) return Position 
    is
       Next_Row : Integer := From.Row;
@@ -98,6 +109,9 @@ package body Grid is
    
 begin
 
-   Load (Game_Config.Layout);
+   case Game_Config.Map_Mode is
+      when Game_Config.Fixed_Layout => Load (Game_Config.Layout);
+      when Game_Config.Generated    => Generate (Game_Config.Map_Seed);
+   end case;
 
 end Grid;

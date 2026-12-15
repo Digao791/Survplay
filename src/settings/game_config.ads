@@ -16,7 +16,7 @@ package Game_Config is
 
    -- ================ [ Map Generation ] ==========================
 
-   Map_Seed : constant Natural := 7;
+   Map_Seed : constant Natural := 10;
    Rock_Count : constant Natural := 2;
    Food_Count : constant Natural := 3;
 

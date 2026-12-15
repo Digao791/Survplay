@@ -25,6 +25,9 @@ package Grid is
    -- on random tiles, never on the start or its neighbours
    procedure Generate (Seed : Natural);
 
+      -- One row as text (". # F"), the same format as the Layout
+   function Row_Image (Row : Row_Index) return String;
+
    function Move(From : Position ; Toward : Direction) return Position;
 
 end Grid;
