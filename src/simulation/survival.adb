@@ -8,7 +8,17 @@ package body Survival is
    function Hunger (State : Game_State) return Natural is (State.Hunger_Level);
    function Status (State : Game_State) return Run_Status is (State.Current_Status);
    function Food (State : Game_State) return Natural is (State.Food_Stock);
-   function Has_Map_Food (State : Game_State) return Boolean is (State.Food_Available);
+   
+   function Fruits (State : Game_State) return Fruit_Flags is
+      Result : Fruit_Flags;
+   begin
+      for Bush in Grid.Bush_Index loop
+         Result (Bush) := State.Regrow_In (Bush) = 0;
+      end loop;
+      return Result;
+   end Fruits;
+
+
    function Player_Position (State : Game_State) return Grid.Position is
       (State.Location);
    function Tick (State : Game_State) return Day_Tick is (State.Current_Tick);
@@ -17,7 +27,7 @@ package body Survival is
    is
       Terrain : constant Grid.Tile := Grid.Tile_At (Position);
    begin
-      if Terrain = Grid.Food and then not State.Food_Available then
+      if Terrain = Grid.Food and then State.Regrow_In (Grid.Bush_Of (Position)) > 0 then
          return Grid.Ground;
       end if;
       return Terrain;
@@ -39,9 +49,19 @@ package body Survival is
           State.Food_Stock <= Food_Capacity - Rations_Per_Pickup
       then
          State.Food_Stock := State.Food_Stock + Rations_Per_Pickup;
-         State.Food_Available := False;
+         State.Regrow_In (Grid.Bush_Of (Destination)) := Food_Regrow_Days;
       end if;
    end Move_Player;
+
+      -- Called once per new day: every picked bush is one day closer to fruit
+   procedure Grow_Bushes (State : in out Game_State) is
+   begin
+      for Days_Left of State.Regrow_In loop
+         if Days_Left > 0 then
+            Days_Left := Days_Left - 1;
+         end if;
+      end loop;
+   end Grow_Bushes;
 
    procedure Eat_Food (State : in out Game_State) is
    begin
@@ -80,6 +100,7 @@ package body Survival is
       else
          State.Current_Day := State.Current_Day + 1;
          State.Current_Tick := Day_Tick'First;
+         Grow_Bushes (State);
       end if;
 
    end Step;

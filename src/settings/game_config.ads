@@ -19,7 +19,7 @@ package Game_Config is
    Map_Seed : constant Natural := 10;
    Rock_Count : constant Natural := 2;
    Food_Count : constant Natural := 3;
-
+   Food_Regrow_Days : constant Positive := 5;
    type Layout_Rows is array (1 .. Grid_Rows) of String(1 .. Grid_Columns);
    -- The map. One String per row, one character per Tile
    --    . ground       # rock      F food

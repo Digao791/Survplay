@@ -20,7 +20,7 @@ package body Q_Learning_Tests is
          Hunger => 0,
          Food => 29,
          Location => Grid.Start_Position,
-         Food_Available => True,
+         Fruits => (others => True),
          Tick => 0);
       Transition : constant Experience.Transition :=
         (Before => Observation,

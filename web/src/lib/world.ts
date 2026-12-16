@@ -7,7 +7,7 @@
 
 import { TILE, frameAt, frameAtProgress } from '@/lib/atlas'
 import type { Atlas, Sprites } from '@/lib/atlas'
-import { facingOf } from '@/lib/game'
+import { facingOf, pickedFruit } from '@/lib/game'
 import type { Facing } from '@/lib/game'
 import type { Action, Status, StepMessage } from '@/types/protocol'
 import { THEMES, hash } from '@/lib/themes'
@@ -51,7 +51,7 @@ interface Cell { row: number; col: number }
 interface Hero {
   from: Cell; to: Cell; facing: Facing; start: number; duration: number
   action: Action; status: Status; hunger: number; exploring: boolean; tick: number
-  mapFood: boolean; stepSeconds: number
+  bushes: boolean[]; stepSeconds: number
 }
 interface Effect { animation: string; row: number; col: number; until: number }
 interface Grave { row: number; col: number; until: number }
@@ -128,10 +128,10 @@ export class World {
       from, to: { row: step.row, col: step.col }, facing,
       start: now, duration: moved ? Math.min(seconds, 0.35) : 0,
       action: step.action, status: step.status, hunger: step.hunger,
-      exploring: step.exploring, tick: step.tick, mapFood: step.map_food,
+      exploring: step.exploring, tick: step.tick, bushes: step.bushes,
       stepSeconds: seconds,
     }
-    if (previous && previous.map_food && !step.map_food) {
+    if (pickedFruit(step, previous)) {
       this.effects.push({ animation: 'sparkle', row: step.row, col: step.col, until: now + 0.8 })
     }
     if (step.status === 'DEAD') this.graves.push({ row: step.row, col: step.col, until: now + 1.6 })
@@ -161,12 +161,16 @@ export class World {
     // Everything standing on the ground, back to front.
     const items: Item[] = this.scene.props.map((p) => ({ ...p, atlas: art }))
     if (this.scene.fire) items.push({ ...this.scene.fire, atlas: common, sprite: frameAt('campfire', now) })
-    const mapFood = this.hero ? this.hero.mapFood : true
+    const bushes = this.hero ? this.hero.bushes : []
+    let bush = 0
     this.rows.forEach((line, r) => {
       for (let c = 0; c < line.length; c++) {
         const [x, y] = this.at(r + 1, c + 1)
         if (line[c] === '#') items.push({ atlas: art, sprite: 'rock', x: x + 8, base: y + 15 })
-        if (line[c] === 'F') items.push({ atlas: art, sprite: mapFood ? 'bush_fruit' : 'bush', x: x + 8, base: y + 15 })
+        if (line[c] === 'F') {
+          const hasFruit = bushes[bush++] ?? true
+          items.push({ atlas: art, sprite: hasFruit ? 'bush_fruit' : 'bush', x: x + 8, base: y + 15 })
+        }
       }
     })
     this.graves = this.graves.filter((g) => g.until > now)

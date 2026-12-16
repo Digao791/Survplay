@@ -28,6 +28,14 @@ package Grid is
       -- One row as text (". # F"), the same format as the Layout
    function Row_Image (Row : Row_Index) return String;
 
+      -- The food bushes, numbered in reading order (row by row, left to right)
+   subtype Bush_Index is Positive range 1 .. Game_Config.Food_Count;
+
+   function Bush_At (Index : Bush_Index) return Position;
+
+   -- The number of the bush on that tile, or 0 when the tile has no bush
+   function Bush_Of (Position_At : Position) return Natural;
+
    function Move(From : Position ; Toward : Direction) return Position;
 
 end Grid;

@@ -123,10 +123,25 @@ package body Live_Feed is
    -- Emit_Step --
    ---------------
 
+      --  [true,false,true]
+   function Flags (Values : Flag_List) return String is
+      Result : Unbounded_String := To_Unbounded_String ("[");
+   begin
+      for Index in Values'Range loop
+         if Index > Values'First then
+            Append (Result, ',');
+         end if;
+         Append (Result, Img (Values (Index)));
+      end loop;
+      Append (Result, ']');
+      return To_String (Result);
+   end Flags;
+
    procedure Emit_Step
      (Data   : Step_Data;
       Action : String;
-      Status : String) is
+      Status : String;
+      Bushes : Flag_List) is
    begin
       Emit ("{" & Field ("type", """step""")
             & "," & Field ("episode",   Img (Data.Episode))
@@ -137,7 +152,7 @@ package body Live_Feed is
             & "," & Field ("food",      Img (Data.Food))
             & "," & Field ("row",       Img (Data.Row))
             & "," & Field ("col",       Img (Data.Col))
-            & "," & Field ("map_food",  Img (Data.Map_Food))
+            & "," & Field ("bushes",    Flags (Bushes))
             & "," & Field ("action",    Upper (Action))
             & "," & Field ("exploring", Img (Data.Exploring))
             & "," & Field ("reward",    Img (Data.Reward))
