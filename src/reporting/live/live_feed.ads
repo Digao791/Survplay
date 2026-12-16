@@ -9,10 +9,12 @@ package Live_Feed is
       Food      : Natural := 0;    
       Row       : Natural := 0;     
       Col       : Natural := 0;
-      Map_Food  : Boolean := False; 
       Exploring : Boolean := False; 
       Reward    : Integer := 0;
    end record;
+
+      -- One flag per food bush, in reading order (sent as "bushes")
+   type Flag_List is array (Positive range <>) of Boolean;
 
    procedure Begin_Map;
    procedure Map_Row (Row : String);
@@ -21,7 +23,8 @@ package Live_Feed is
    procedure Emit_Step
      (Data   : Step_Data;
       Action : String;
-      Status : String);
+      Status : String;
+      Bushes : Flag_List);
 
    procedure Emit_Episode
      (Episode : Natural;
