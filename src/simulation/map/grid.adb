@@ -110,7 +110,7 @@ package body Grid is
 
    function Bush_Of (Position_At : Position) return Natural is
    begin
-      for Index in Game_Config.Min_Bushes .. Bushes_Count loop
+      for Index in 1 .. Bushes_Count loop
          if Bushes (Index) = Position_At then
             return Index;
          end if;

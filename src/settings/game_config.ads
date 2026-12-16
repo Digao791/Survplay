@@ -35,7 +35,7 @@ package Game_Config is
          "Start position is outside the Grid");
 
    pragma Compile_Time_Error
-      (Max_Bushes + Max_Bushes > Grid_Rows * Grid_Columns - 5,
+      (Max_Bushes + Max_Rocks > Grid_Rows * Grid_Columns - 5,
          "Too many rocks and food for the free tiles of the map");
 
    -- =============== [ Survival Rules ] ====================
