@@ -8,7 +8,8 @@ package body Grid is
    Symbol : constant array (Tile) of Character :=
       (Ground => '.', Rock => '#', Food => 'F');
 
-      Bushes : array (Bush_Index) of Position := (others => Start_Position);
+   Bushes : array (Bush_Index) of Position := (others => Start_Position);
+   Bushes_Count : Natural := 0;
 
    -- Numbers the food tiles in reading order and checks there are
    -- exactly Food_Count of them (the game and the Q-table rely on it)
@@ -19,17 +20,18 @@ package body Grid is
          for Column in Column_Index loop
             if Terrain (Row, Column) = Food then
                Found := Found + 1;
-               if Found <= Game_Config.Food_Count then
+               Bushes_Count := Found;
+               if Found <= Game_Config.Max_Bushes then
                   Bushes (Found) := (Row => Row, Column => Column);
                end if;
             end if;
          end loop;
       end loop;
 
-      if Found /= Game_Config.Food_Count then
+      if Found > Game_Config.Max_Bushes then
          raise Program_Error with
             "Map: found" & Natural'Image (Found) & " food tiles, but Food_Count is"
-            & Natural'Image (Game_Config.Food_Count);
+            & Natural'Image (Game_Config.Max_Bushes);
       end if;
    end Index_Bushes;
 
@@ -58,6 +60,9 @@ package body Grid is
       Index_Bushes;
 
    end Load;
+
+   function Get_Bushes_Count return Natural is 
+      (Bushes_Count);
 
    function Tile_At (Position_At : Position) return Tile is
       (Terrain (Position_At.Row, Position_At.Column));
@@ -94,8 +99,8 @@ package body Grid is
    begin
       Map_Random.Reset (Gen, Seed);
       Terrain := (others => (others => Ground));
-      Place (Rock, Game_Config.Rock_Count);
-      Place (Food, Game_Config.Food_Count);
+      Place (Rock, Map_Random.Between (Gen, Game_Config.Min_Rocks, Game_Config.Max_Rocks));
+      Place (Food, Map_Random.Between (Gen, Game_Config.Min_Bushes, Game_Config.Max_Bushes));
 
       Index_Bushes;
    end Generate;
@@ -105,7 +110,7 @@ package body Grid is
 
    function Bush_Of (Position_At : Position) return Natural is
    begin
-      for Index in Bush_Index loop
+      for Index in Game_Config.Min_Bushes .. Bushes_Count loop
          if Bushes (Index) = Position_At then
             return Index;
          end if;

@@ -29,8 +29,9 @@ package Grid is
    function Row_Image (Row : Row_Index) return String;
 
       -- The food bushes, numbered in reading order (row by row, left to right)
-   subtype Bush_Index is Positive range 1 .. Game_Config.Food_Count;
+   subtype Bush_Index is Positive range 1 .. Game_Config.Max_Bushes;
 
+   function Get_Bushes_Count return Natural;
    function Bush_At (Index : Bush_Index) return Position;
 
    -- The number of the bush on that tile, or 0 when the tile has no bush

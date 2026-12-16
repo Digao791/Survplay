@@ -13,7 +13,7 @@ package body Survival is
       Result : Fruit_Flags;
    begin
       for Bush in Grid.Bush_Index loop
-         Result (Bush) := State.Regrow_In (Bush) = 0;
+         Result (Bush) := Bush <= Grid.Get_Bushes_Count and then State.Regrow_In (Bush) = 0;
       end loop;
       return Result;
    end Fruits;
