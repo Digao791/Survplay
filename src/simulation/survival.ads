@@ -15,6 +15,11 @@ package Survival is
    Rations_Per_Pickup : constant Positive := Game_Config.Rations_Per_Pickup;
    Ticks_Per_Day  : constant Positive := Game_Config.Ticks_Per_Day;
 
+   Food_Regrow_Days : constant Positive := Game_Config.Food_Regrow_Days;
+
+   -- One flag per bush (Grid.Bush_Index): True while it has fruit
+   type Fruit_Flags is array (Grid.Bush_Index) of Boolean;
+
    subtype Day_Tick is Natural range 0 .. Ticks_Per_Day - 1;
 
    procedure Step(State : in out Game_State; Choice : Action);
@@ -24,17 +29,21 @@ package Survival is
    function Food (State : Game_State) return Natural;
    function Player_Position (State : Game_State) return Grid.Position;
    function Tile_At(State : Game_State; Position : Grid.Position) return Grid.Tile;
-   function Has_Map_Food(State : Game_State) return Boolean;
    function Tick (State: Game_State) return Day_Tick;
+   function Fruits (State : Game_State) return Fruit_Flags;
 
    private
+
+      -- Days until each bush has fruit again (0 = it has fruit now)
+      type Regrow_Days is array (Grid.Bush_Index) of Natural;
+
       type Game_State is record
-         Current_Day  : Positive := 1;
-         Hunger_Level : Natural := 0;
+         Current_Day    : Positive := 1;
+         Hunger_Level   : Natural := 0;
          Current_Status : Run_Status := Running;
-         Food_Stock : Natural := Initial_Food;
-         Location    : Grid.Position := Grid.Start_Position;
-         Food_Available : Boolean := True;
+         Food_Stock     : Natural := Initial_Food;
+         Location       : Grid.Position := Grid.Start_Position;
+         Regrow_In      : Regrow_Days := (others => 0);
          Current_Tick   : Day_Tick := Day_Tick'First;
       end record;
 end Survival;
