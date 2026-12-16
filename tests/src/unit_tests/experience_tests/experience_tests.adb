@@ -33,7 +33,7 @@ package body Experience_Tests is
       Experience.Apply (Game, Survival.Move_South, Result);
       Assert (Result.Reward = 5,
               "Moving onto map food should add the pickup reward");
-      Assert (not Result.After.Food_Available,
+      Assert (not Result.After.Fruits (1),
               "The transition should record that map food was consumed");
    end Test_Pickup_Reward;
 

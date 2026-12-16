@@ -9,6 +9,7 @@ package body Survival_Tests is
    use type Grid.Position;
    use type Grid.Tile;
    use type Survival.Run_Status;
+   use type Survival.Fruit_Flags;
 
    procedure Test_Initial_State
      (T : in out AUnit.Test_Cases.Test_Case'Class)
@@ -65,12 +66,36 @@ package body Survival_Tests is
               "Two valid moves should reach the map food tile");
       Assert (Survival.Food (State) = Survival.Initial_Food + Survival.Rations_Per_Pickup,
               "Collecting map food should add Rations_Per_Pickup");
-      Assert (not Survival.Has_Map_Food (State),
-              "Map food should become unavailable after pickup");
+      Assert (Survival.Fruits (State) = (False, True, True),
+        "Only the picked bush (number 1) should lose its fruit");
       Assert (Survival.Tile_At (State, (Row => 2, Column => 2)) = Grid.Ground,
               "A collected map tile should appear as ground");
    end Test_Food_Pickup;
 
+   procedure Test_Bush_Regrows
+   (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      pragma Unreferenced (T);
+      State : Survival.Game_State;
+   begin
+      Survival.Step (State, Survival.Move_East);
+      Survival.Step (State, Survival.Move_South);   -- picks bush 1 at (2,2)
+      Assert (not Survival.Fruits (State) (1), "Bush 1 should be picked");
+
+      -- Wait Food_Regrow_Days days, eating once at the start of each day
+      while Survival.Day (State) < 1 + Survival.Food_Regrow_Days
+      and then Survival.Status (State) = Survival.Running
+      loop
+         Survival.Step
+         (State, (if Survival.Tick (State) = 0 then Survival.Eat else Survival.Wait));
+      end loop;
+      Assert (Survival.Status (State) = Survival.Running,
+            "The player should still be alive while the bush regrows");
+      Assert (Survival.Fruits (State) (1),
+            "Bush 1 should have fruit again after Food_Regrow_Days days");
+      Assert (Survival.Tile_At (State, (Row => 2, Column => 2)) = Grid.Food,
+            "A regrown bush should appear as food again");
+   end Test_Bush_Regrows;
    procedure Test_Fatal_Hunger
      (T : in out AUnit.Test_Cases.Test_Case'Class)
    is
@@ -99,6 +124,7 @@ package body Survival_Tests is
       Register_Routine (T, Test_Initial_State'Access, "initial state");
       Register_Routine (T, Test_End_Day_And_Eating'Access, "day and eating");
       Register_Routine (T, Test_Food_Pickup'Access, "food pickup");
+      Register_Routine (T, Test_Bush_Regrows'Access, "bush regrows");
       Register_Routine (T, Test_Fatal_Hunger'Access, "fatal hunger");
    end Register_Tests;
 
