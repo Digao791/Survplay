@@ -5,11 +5,11 @@
 package Game_Config is
 
    -- ===================== [ WORLD ] =======================
-   Grid_Rows : constant Positive := 5;
-   Grid_Columns : constant Positive := 5;
+   Grid_Rows : constant Positive := 12;
+   Grid_Columns : constant Positive := 12;
 
-   Start_Row : constant Positive := 1;
-   Start_Column : constant Positive := 1;
+   Start_Row : constant Positive := 5;
+   Start_Column : constant Positive := 5;
 
    type Map_Source is (Fixed_Layout, Generated);
    Map_Mode : constant Map_Source := Generated;
@@ -17,26 +17,25 @@ package Game_Config is
    -- ================ [ Map Generation ] ==========================
 
    Map_Seed : constant Natural := 10;
-   Rock_Count : constant Natural := 2;
-   Food_Count : constant Natural := 3;
+   Min_Rocks : constant Natural := 1;
+   Min_Bushes : constant Natural := 1;
+   Max_Rocks : constant Natural := 5;
+   Max_Bushes : constant Natural := 5;
+
    Food_Regrow_Days : constant Positive := 5;
    type Layout_Rows is array (1 .. Grid_Rows) of String(1 .. Grid_Columns);
+
    -- The map. One String per row, one character per Tile
    --    . ground       # rock      F food
    -- It must have the exactly size defined in Rows and Colums
-   Layout : constant Layout_Rows :=
-      ("..#..",
-      ".F...",
-      ".....",
-      "....F",
-      "F....");
+   Layout : constant Layout_Rows := (others => (others => '.'));
 
    pragma Compile_Time_Error
       (Start_Row > Grid_Rows or else Start_Column > Grid_Columns,
          "Start position is outside the Grid");
 
    pragma Compile_Time_Error
-      (Rock_Count + Food_Count > Grid_Rows * Grid_Columns - 5,
+      (Max_Bushes + Max_Rocks > Grid_Rows * Grid_Columns - 5,
          "Too many rocks and food for the free tiles of the map");
 
    -- =============== [ Survival Rules ] ====================

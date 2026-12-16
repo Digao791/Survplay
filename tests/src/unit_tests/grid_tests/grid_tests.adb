@@ -2,6 +2,7 @@
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
 with Grid;
+with Test_Map;
 
 package body Grid_Tests is
 
@@ -13,12 +14,17 @@ package body Grid_Tests is
    is
       pragma Unreferenced (T);
    begin
-      Assert (Grid.Tile_At ((Row => 1, Column => 1)) = Grid.Ground,
-              "The start tile should be ground");
-      Assert (Grid.Tile_At ((Row => 1, Column => 3)) = Grid.Rock,
-              "The first rock in the map layout should be detected");
-      Assert (Grid.Tile_At ((Row => 2, Column => 2)) = Grid.Food,
-              "The map food tile should be detected");
+      Assert (Grid.Tile_At (Test_Map.Start) = Grid.Ground,
+        "The start tile should be ground");
+      Assert (Grid.Tile_At (Test_Map.Rock) = Grid.Rock,
+        "The rock in the test map should be detected");
+      Assert (Grid.Tile_At (Test_Map.Bush) = Grid.Food,
+        "The food tile in the test map should be detected");
+
+      Assert (Grid.Get_Bushes_Count = Test_Map.Bushes,
+        "Every food tile should be counted as a bush");
+      Assert (Grid.Bush_At (1) = Test_Map.Bush,
+        "Bushes should be numbered in reading order");
    end Test_Tiles;
 
    procedure Test_Movement
@@ -26,12 +32,12 @@ package body Grid_Tests is
    is
       pragma Unreferenced (T);
       Start : constant Grid.Position := Grid.Start_Position;
+      Corner : constant Grid.Position := (Row => 1, Column => 1);
+      Beside_Rock : constant Grid.Position :=
+      (Row => Test_Map.Rock.Row, Column => Test_Map.Rock.Column - 1);
    begin
-      Assert (Grid.Move (Start, Grid.North) = Start,
-              "North from the top boundary should not move");
-      Assert (Grid.Move ((Row => 1, Column => 2), Grid.East)
-              = (Row => 1, Column => 2),
-              "Movement onto rock should not change position");
+      Assert (Grid.Move (Corner, Grid.North) = Corner, "North from the top boundary should not move");
+      Assert (Grid.Move (Beside_Rock, Grid.East) = Beside_Rock, "Movement onto rock should not change position");
    end Test_Movement;
 
    overriding procedure Register_Tests (T : in out Test) is

@@ -47,7 +47,7 @@ HEARTBEAT_SECONDS = 15
 
 # The game screen. bridge/static/ still holds the plain test page:
 #     python3 bridge/bridge.py --static bridge/static
-STATIC_DIR = Path(__file__).resolve().parent.parent / "frontend"
+STATIC_DIR = Path(__file__).resolve().parent.parent / "web/dist"
 
 
 def log(message):

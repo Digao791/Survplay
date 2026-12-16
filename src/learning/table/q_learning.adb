@@ -41,7 +41,7 @@ package body Q_Learning is
          * (Food_Capacity + 1)
          * (Grid.Row_Index'Last - Grid.Row_Index'First + 1)
          * (Grid.Column_Index'Last - Grid.Column_Index'First + 1)
-         * 2 ** Game_Config.Food_Count 
+         * 2 ** Game_Config.Max_Bushes 
       );
 
    function Size (Table : Q_Table) return Natural is
