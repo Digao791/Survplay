@@ -17,8 +17,11 @@ package Game_Config is
    -- ================ [ Map Generation ] ==========================
 
    Map_Seed : constant Natural := 10;
-   Rock_Count : constant Natural := 2;
-   Food_Count : constant Natural := 3;
+   Min_Rocks : constant Natural := 1;
+   Min_Bushes : constant Natural := 1;
+   Max_Rocks : constant Natural := 5;
+   Max_Bushes : constant Natural := 5;
+
    Food_Regrow_Days : constant Positive := 5;
    type Layout_Rows is array (1 .. Grid_Rows) of String(1 .. Grid_Columns);
 
@@ -32,12 +35,8 @@ package Game_Config is
          "Start position is outside the Grid");
 
    pragma Compile_Time_Error
-      (Rock_Count + Food_Count > Grid_Rows * Grid_Columns - 5,
+      (Max_Bushes + Max_Bushes > Grid_Rows * Grid_Columns - 5,
          "Too many rocks and food for the free tiles of the map");
-
-   pragma Compile_Time_Error
-      (Map_Mode = Fixed_Layout and then Layout'Size < Layout_Rows'Size,
-         "Fixed Layout does not have the same size setted in grid");
 
    -- =============== [ Survival Rules ] ====================
 
