@@ -3,6 +3,7 @@ with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
 with Grid;
 with Survival;
+with Test_Map;
 
 package body Survival_Tests is
 
@@ -62,13 +63,13 @@ package body Survival_Tests is
    begin
       Survival.Step (State, Survival.Move_East);
       Survival.Step (State, Survival.Move_South);
-      Assert (Survival.Player_Position (State) = (Row => 2, Column => 2),
+      Assert (Survival.Player_Position (State) = Test_Map.Bush,
               "Two valid moves should reach the map food tile");
       Assert (Survival.Food (State) = Survival.Initial_Food + Survival.Rations_Per_Pickup,
               "Collecting map food should add Rations_Per_Pickup");
-      Assert (Survival.Fruits (State) = (False, True, True),
+      Assert (Survival.Fruits (State) = Survival.Fruit_Flags'(False, True, True, others => False),
         "Only the picked bush (number 1) should lose its fruit");
-      Assert (Survival.Tile_At (State, (Row => 2, Column => 2)) = Grid.Ground,
+      Assert (Survival.Tile_At (State, Test_Map.Bush) = Grid.Ground,
               "A collected map tile should appear as ground");
    end Test_Food_Pickup;
 
@@ -93,7 +94,7 @@ package body Survival_Tests is
             "The player should still be alive while the bush regrows");
       Assert (Survival.Fruits (State) (1),
             "Bush 1 should have fruit again after Food_Regrow_Days days");
-      Assert (Survival.Tile_At (State, (Row => 2, Column => 2)) = Grid.Food,
+      Assert (Survival.Tile_At (State, Test_Map.Bush) = Grid.Food,
             "A regrown bush should appear as food again");
    end Test_Bush_Regrows;
    procedure Test_Fatal_Hunger
