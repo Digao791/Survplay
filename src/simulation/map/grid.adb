@@ -8,6 +8,31 @@ package body Grid is
    Symbol : constant array (Tile) of Character :=
       (Ground => '.', Rock => '#', Food => 'F');
 
+      Bushes : array (Bush_Index) of Position := (others => Start_Position);
+
+   -- Numbers the food tiles in reading order and checks there are
+   -- exactly Food_Count of them (the game and the Q-table rely on it)
+   procedure Index_Bushes is
+      Found : Natural := 0;
+   begin
+      for Row in Row_Index loop
+         for Column in Column_Index loop
+            if Terrain (Row, Column) = Food then
+               Found := Found + 1;
+               if Found <= Game_Config.Food_Count then
+                  Bushes (Found) := (Row => Row, Column => Column);
+               end if;
+            end if;
+         end loop;
+      end loop;
+
+      if Found /= Game_Config.Food_Count then
+         raise Program_Error with
+            "Map: found" & Natural'Image (Found) & " food tiles, but Food_Count is"
+            & Natural'Image (Game_Config.Food_Count);
+      end if;
+   end Index_Bushes;
+
    procedure Load (Layout : Game_Config.Layout_Rows) is
    begin
       for Row in Row_Index loop
@@ -29,6 +54,9 @@ package body Grid is
       if Terrain (Start_Position.Row, Start_Position.Column) = Rock then
          raise Program_Error with "Layout: the start position is on a rock";
       end if;
+
+      Index_Bushes;
+
    end Load;
 
    function Tile_At (Position_At : Position) return Tile is
@@ -68,7 +96,22 @@ package body Grid is
       Terrain := (others => (others => Ground));
       Place (Rock, Game_Config.Rock_Count);
       Place (Food, Game_Config.Food_Count);
+
+      Index_Bushes;
    end Generate;
+
+
+   function Bush_At (Index : Bush_Index) return Position is (Bushes (Index));
+
+   function Bush_Of (Position_At : Position) return Natural is
+   begin
+      for Index in Bush_Index loop
+         if Bushes (Index) = Position_At then
+            return Index;
+         end if;
+      end loop;
+      return 0;
+   end Bush_Of;
 
    function Row_Image (Row : Row_Index) return String is
       Text : String (Column_Index);
