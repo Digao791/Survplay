@@ -39,9 +39,9 @@ package body Watch_Mode is
             Food      => After.Food,
             Row       => After.Location.Row,
             Col       => After.Location.Column,
-            Map_Food  => After.Food_Available,
             Exploring => Report.Exploring,
             Reward    => Report.Turn.Reward),
+         Bushes => Live_Feed.Flag_List (After.Fruits),
          Action => Survival.Action'Image (Report.Turn.Choice),
          Status => Survival.Run_Status'Image (Report.Turn.Outcome));
    end On_Step;
