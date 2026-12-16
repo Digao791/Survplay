@@ -1,4 +1,5 @@
 with Game_Config;
+with Grid;
 
 package body Rewards is
    use type Survival.Run_Status;
@@ -16,7 +17,8 @@ package body Rewards is
       then Game_Config.Reward_Day else 0);
 
    function Pickup_Reward (Before, After : Experience.Observation) return Integer is
-     (if Before.Food_Available and then not After.Food_Available
+     (if (for some Bush in Grid.Bush_Index =>
+             Before.Fruits (Bush) and then not After.Fruits (Bush))
       then Game_Config.Reward_Pickup else 0);
 
    function Meal_Reward (Before, After : Experience.Observation) return Integer is
