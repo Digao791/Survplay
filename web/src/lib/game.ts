@@ -74,12 +74,17 @@ export function facingOf(action: Action): Facing | null {
   return FACING[action] ?? null;
 }
 
+// True when a bush that had fruit before this step has none after it.
+export function pickedFruit(step: StepMessage, previous: StepMessage | null) {
+  return !!previous && previous.bushes.some((had, i) => had && !step.bushes[i]);
+}
+
 // Sentence for the "The player is" card.
 export function describe(step : StepMessage | null, previous : StepMessage | null) {
   if (!step) return "-";
   if (step.status === "DEAD") return "Dead";
   if (step.status === "GOAL_REACHED") return "Celebrating";
-  if (previous && previous.map_food && !step.map_food) return "Picking fruit";
+  if (pickedFruit(step, previous)) return "Picking fruit";
   switch (step.action) {
     case "EAT": return previous && previous.hunger < 30 ? "Eating without hunger" : "Eating";
     case "WAIT": return "Waiting";

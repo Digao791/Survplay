@@ -45,8 +45,8 @@ describe('GameState', () => {
   it('follows the protocol', () => {
     const s = new GameState()
     s.apply({ type: 'map', rows: ['..#..', '.F...'] })
-    s.apply({ type: 'step', episode: 1, day: 1, tick: 1, hunger: 0, food: 3, row: 1, col: 1, map_food: true, action: 'MOVE_EAST', status: 'RUNNING', epsilon: 0.2, exploring: false, reward: 0 })
-    s.apply({ type: 'step', episode: 1, day: 1, tick: 2, hunger: 0, food: 3, row: 1, col: 2, map_food: true, action: 'MOVE_EAST', status: 'RUNNING', epsilon: 0.2, exploring: false, reward: 0 })
+    s.apply({ type: 'step', episode: 1, day: 1, tick: 1, hunger: 0, food: 3, row: 1, col: 1, bushes: [true], action: 'MOVE_EAST', status: 'RUNNING', epsilon: 0.2, exploring: false, reward: 0 })
+    s.apply({ type: 'step', episode: 1, day: 1, tick: 2, hunger: 0, food: 3, row: 1, col: 2, bushes: [true], action: 'MOVE_EAST', status: 'RUNNING', epsilon: 0.2, exploring: false, reward: 0 })
     expect(describeStep(s.step, s.previous)).toBe('Walking east')
   })
 })

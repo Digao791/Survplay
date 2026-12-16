@@ -7,7 +7,7 @@ export interface StepMessage {
   type: "step";
   episode: number; epsilon: number; day: number; tick: number;
   hunger: number; food: number; row: number; col: number;
-  map_food: boolean; action: Action; exploring: boolean; reward: number; status: Status;
+  bushes: boolean[]; action: Action; exploring: boolean; reward: number; status: Status;
 }
 export interface EpisodeMessage { type: "episode"; episode: number; outcome: Status; end_day: number; reward: number }
 export interface DoneMessage { type: "done"; episodes: number }
