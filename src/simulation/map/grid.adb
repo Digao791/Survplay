@@ -30,7 +30,7 @@ package body Grid is
 
       if Found > Game_Config.Max_Bushes then
          raise Program_Error with
-            "Map: found" & Natural'Image (Found) & " food tiles, but Food_Count is"
+            "Map: found" & Natural'Image (Found) & " food tiles, but Max_Bushes is"
             & Natural'Image (Game_Config.Max_Bushes);
       end if;
    end Index_Bushes;
