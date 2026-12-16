@@ -9,7 +9,7 @@ package body Experience is
       Hunger   => Hunger (Game), 
       Food => Food (Game) , 
       Location => Player_Position (Game),
-      Food_Available => Has_Map_Food (Game), 
+      Fruits => Fruits (Game),    -- which bushes have fruit
       Tick => Tick (Game)
    );
 

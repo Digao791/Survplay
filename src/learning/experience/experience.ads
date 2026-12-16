@@ -9,7 +9,7 @@ package Experience is
       Hunger : Natural;
       Food   : Natural;
       Location : Grid.Position;
-      Food_Available : Boolean;
+      Fruits : Fruit_Flags;     -- which bushes have fruit
       Tick   : Day_Tick;
    end record;
    -- Transition carries the information before and after choise
