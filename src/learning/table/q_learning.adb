@@ -26,7 +26,12 @@ package body Q_Learning is
       Key := Key * Column_Count
         + (State.Location.Column - Grid.Column_Index'First);
 
-      return Key * 2 + Boolean'Pos (State.Food_Available);
+      for Has_Fruit of State.Fruits loop
+         Key := Key * 2 + Boolean'Pos (Has_Fruit);
+      end loop;
+
+      return Key;
+
    end State_Key;
 
    function Key_Space return Positive is 
@@ -36,7 +41,7 @@ package body Q_Learning is
          * (Food_Capacity + 1)
          * (Grid.Row_Index'Last - Grid.Row_Index'First + 1)
          * (Grid.Column_Index'Last - Grid.Column_Index'First + 1)
-         * 2
+         * 2 ** Game_Config.Food_Count 
       );
 
    function Size (Table : Q_Table) return Natural is
