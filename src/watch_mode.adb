@@ -41,7 +41,7 @@ package body Watch_Mode is
             Col       => After.Location.Column,
             Exploring => Report.Exploring,
             Reward    => Report.Turn.Reward),
-         Bushes => Live_Feed.Flag_List (After.Fruits),
+         Bushes => Live_Feed.Flag_List (After.Fruits (1 .. Grid.Get_Bushes_Count)),
          Action => Survival.Action'Image (Report.Turn.Choice),
          Status => Survival.Run_Status'Image (Report.Turn.Outcome));
    end On_Step;
