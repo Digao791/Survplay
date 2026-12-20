@@ -1,17 +1,9 @@
 # Map generation
 
-Survplay can build its map from a number, the **map seed**, instead of the
-fixed `Layout`. The same seed always builds the same map, on any machine and
-any compiler.
-
-```
-Map_Seed = 7            Map_Seed = 10
-.....                   .....
-.F...                   .....
-..#..                   F...F
-#..F.                   #...#
-....F                   ...F.
-```
+Survplay can build a 12 x 12 map from a number, the **map seed**, instead of
+the fixed `Layout`. The same seed always builds the same map, on any machine
+and any compiler. The default configuration uses generated maps and
+`Map_Seed = 10`.
 
 ## Settings
 
@@ -21,15 +13,16 @@ Everything lives in `src/settings/game_config.ads`:
 | --- | --- |
 | `Map_Mode` | `Fixed_Layout` uses `Layout`; `Generated` builds the map from `Map_Seed` |
 | `Map_Seed` | The map seed. It is separate from `Seed`, which drives training |
-| `Rock_Count` | Number of rocks (`#`) |
-| `Food_Count` | Number of food bushes (`F`) |
+| `Min_Rocks` / `Max_Rocks` | Inclusive range for generated rock count |
+| `Min_Bushes` / `Max_Bushes` | Inclusive range for generated bush count |
+| `Food_Regrow_Days` | Days until a collected bush bears fruit again |
 
 There is one map per run, built when the `Grid` package is elaborated, before
 the main program starts. Every episode plays on the same map, because the
 Q-table learns exact positions.
 
 A `pragma Compile_Time_Error` makes the build fail when
-`Rock_Count + Food_Count` does not fit in the free tiles
+`Max_Rocks + Max_Bushes` does not fit in the free tiles
 (`Grid_Rows * Grid_Columns - 5`). An impossible map therefore never compiles.
 
 ## What a seed is
@@ -116,8 +109,8 @@ The map is built in **layers**, always in the same order:
 
 1. Reset the generator with the seed.
 2. Fill the whole map with ground.
-3. Place `Rock_Count` rocks.
-4. Place `Food_Count` food bushes.
+3. Draw a rock count in `Min_Rocks .. Max_Rocks` and place that many rocks.
+4. Draw a bush count in `Min_Bushes .. Max_Bushes` and place that many bushes.
 
 ### Reserved tiles
 
@@ -141,10 +134,9 @@ To place each object:
 3. otherwise put the object there.
 
 This always ends, because the compile-time check guarantees enough free
-tiles. It is also fast. On the 5×5 map, 20 tiles are free at the start. When
-the last of the 5 objects is placed, 16 are still free, so a draw is accepted
-with probability 16/25. The expected number of draws is 1/p, so even the last
-object needs about 1.6 draws on average.
+tiles. It is also fast. On the default 12×12 map, 139 tiles are outside the
+reserved start area. The rejection loop continues until the requested objects
+have each been placed.
 
 ## Fixed layout and tests
 
@@ -153,23 +145,17 @@ object needs about 1.6 draws on average.
 - `Grid.Row_Image (Row)` turns the current map back into text (`.`, `#`, `F`).
   `Watch_Mode` sends that text to the frontend in the `map` message, so the
   screen always shows the map the agent really plays on.
-- The test program loads `Game_Config.Layout` before running, because the
-  rule tests need a known world (rock at 1,3, food at 2,2).
-- `Map_Generation_Tests` checks:
-  - the same seed gives the same numbers and the same map;
-  - `Between` stays in range;
-  - for seeds 0 to 200, the map has the right counts and the start area is
-    free.
-
-  Its `Tear_Down` reloads the fixed layout after each test.
+- The test suite loads a fixed layout before running, because the rule tests
+  need known rock and bush positions.
+- Grid tests cover tile lookup and movement into boundaries or rocks.
+- Survival tests cover collection and per-bush regrowth behavior.
 
 ## Known limits
 
 - The generator only checks the start area. A bush could, in theory, be
   surrounded by rocks and unreachable.
-- With more than one bush, picking up one bush makes them all disappear. This
-  is the single `Food_Available` flag in `Survival`, and it is fixed in the
-  next feature.
+- The generator only checks the start area. A bush or rock can make part of
+  the map unreachable beyond the start-neighbour reservation.
 
 ## References
 

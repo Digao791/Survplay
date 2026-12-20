@@ -16,7 +16,7 @@ python3 bridge/bridge.py --static bridge/static
 | `--host` | `127.0.0.1` | use `0.0.0.0` inside Docker |
 | `--port` | `8080` | |
 | `--speed` | `normal` | starting speed |
-| `--static` | `frontend/` (current derived default; this directory is absent) | folder served at `/`; use `web/dist` for the React app or `bridge/static` for the plain test page |
+| `--static` | `web/dist` | folder served at `/`; use `bridge/static` for the plain test page |
 
 ## Endpoints
 
@@ -51,10 +51,8 @@ The stream carries every message in [protocol.md](protocol.md) plus two from the
 A browser that connects late first receives the last `map`, the last `step` and, if the program already ended, `exit`.
 
 > [!IMPORTANT]
-> The bridge implementation currently derives its default static directory
-> as `frontend/` relative to the repository root. There is no `frontend/`
-> directory in this repository: pass `--static web/dist` after building the
-> React app, or pass `--static bridge/static` to use the plain test page.
+> The bridge default is `web/dist`. Build the React app before starting the
+> bridge, or pass `--static bridge/static` to use the plain test page.
 
 Example with the built React frontend:
 

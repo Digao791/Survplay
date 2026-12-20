@@ -7,7 +7,7 @@ and movement actions.
 
 The project includes:
 
-- A 5 x 5 grid simulation with ground, rock, and food tiles
+- A 12 x 12 generated grid with ground, rock, and regrowing food tiles
 - Manual play and an automatic-player mode
 - Tabular Q-learning across episodes
 - Random and training experiment modes
@@ -68,29 +68,22 @@ In manual mode, enter one action at each simulation tick:
 The default configuration is in
 [`src/settings/game_config.ads`](src/settings/game_config.ads):
 
-- A run starts on day 1 at row 1, column 1.
+- A run starts on day 1 at row 5, column 5.
 - Each day contains 24 simulation ticks.
-- Hunger increases by 10 at the end of each day.
-- Eating consumes one ration and removes 30 hunger.
+- Hunger increases by 50 at the end of each day.
+- Eating consumes one ration and removes 50 hunger.
 - Hunger of 100 or more ends a run in `Dead`.
 - Reaching day 100 ends a run in `Goal_Reached`.
-- The player begins with 29 rations and can carry at most 33.
-- The only food pickup on the map adds 4 rations and is consumed once.
+- The player begins with 20 rations and can carry at most 50.
+- Collecting a food bush adds 8 rations, subject to remaining capacity.
+- Collected bushes regrow after 5 days.
 
-The map layout is declared as 5 rows of 5 characters:
-
-```ada
-Layout : constant array (1 .. Grid_Rows) of String (1 .. Grid_Columns) :=
-   ("..#..",
-    ".F...",
-    ".....",
-    ".....",
-    ".....");
-```
-
-In this layout, `.` is ground, `#` is rock, and `F` is food. At each tick,
-`Survival.Step` applies the selected action, advances the tick, and at tick 24
-advances the day or terminates the run:
+By default, `Map_Mode` is `Generated`; `Map_Seed` is 10 and the generator
+selects between 1 and 5 rocks and 1 and 5 food bushes. `Fixed_Layout` remains
+available for tests and configuration. In all modes, `.` is ground, `#` is
+rock, and `F` is food. At each tick,
+`Survival.Step` applies the selected action, advances the tick, and after the
+24th tick advances the day or terminates the run:
 
 ```ada
 procedure Step (State : in out Game_State; Choice : Action) is
@@ -145,8 +138,8 @@ flowchart LR
 - [`src/simulation/survival.ads`](src/simulation/survival.ads) and
   [`src/simulation/survival.adb`](src/simulation/survival.adb) own the run state,
   hunger, food, position, and action application.
-- [`src/simulation/map/grid.adb`](src/simulation/map/grid.adb) parses the map
-  layout and rejects moves outside the grid or onto rock.
+- [`src/simulation/map/grid.adb`](src/simulation/map/grid.adb) generates the map,
+  loads fixed layouts for tests, and rejects moves outside the grid or onto rock.
 - [`src/control/player.adb`](src/control/player.adb) handles interactive input
   and the automatic eat-or-wait policy.
 - [`src/learning/experience/`](src/learning/experience/) captures the
@@ -176,16 +169,16 @@ Q(s,a) \leftarrow Q(s,a) + \alpha [R + \gamma \max_{a'}Q(s',a') - Q(s,a)]
 The implementation uses a learning rate of 0.1 and a discount factor of 0.99.
 Terminal transitions use the reward directly instead of bootstrapping from
 future Q-values. A state key includes day, tick, hunger band, food stock,
-position, and whether the map food remains available.
+position, and the fruit availability of every bush.
 
-The randomized baseline does not update the Q-table. Training runs every 100
+The randomized baseline does not update the Q-table. Training reports every 100
 episodes by default and uses a greedy evaluation of the learned table. After
 training, Survplay performs one final greedy evaluation and highlights
 hunger-critical eat decisions on the console.
 
 ## Experiment Metrics
 
-`--random` and `--train` run 1,000 episodes by default. The seed is 42.
+`--random` and `--train` run 1,000 episodes by default. The seed is 23.
 The console reports episodes, wins, deaths, end day, reward, action shares,
 random-choice share, Q-table growth, and temporal-difference errors.
 
@@ -196,8 +189,8 @@ the first greedy win, when one occurs.
 ## CSV Export
 
 Use `--train --csv` to create
-`results/training_seed42.csv` and `--random --csv` to create
-`results/random_baseline_seed42.csv`.
+`results/training_seed23.csv` and `--random --csv` to create
+`results/random_baseline_seed23.csv`.
 
 The CSV contains:
 
@@ -214,14 +207,14 @@ Training fields are left blank in random-baseline rows.
 Compare a training CSV with another run:
 
 ```bash
-python scripts/compare_training.py results/training_seed42.csv other_run.csv
+python scripts/compare_training.py results/training_seed23.csv other_run.csv
 ```
 
 To save one run as the default baseline for later comparisons:
 
 ```bash
-python scripts/compare_training.py --set results/training_seed42.csv
-python scripts/compare_training.py results/training_seed42.csv
+python scripts/compare_training.py --set results/training_seed23.csv
+python scripts/compare_training.py results/training_seed23.csv
 ```
 
 The report summarizes wins, survival days, reward, and eat share for the final
@@ -234,11 +227,11 @@ Most simulation constants live in
 
 | Area | Examples |
 | --- | --- |
-| World | grid size, start position, map layout |
+| World | 12 x 12 grid, start position, generated or fixed map |
 | Survival | 100-day goal, tick count, hunger and food limits |
 | Rewards | death, goal, day, pickup, and meal rewards |
 | Q-learning | learning rate, discount, exploration bounds |
-| Experiments | episode count, seed, reporting interval |
+| Experiments | 1,000 episodes, seed 23, reporting interval |
 | CSV | output directory |
 
 The project build is defined by [`survplay.gpr`](survplay.gpr) and
